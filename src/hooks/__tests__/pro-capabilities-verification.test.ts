@@ -66,17 +66,17 @@ describe("Stage D: Pro Capabilities & Multi-Tier Verification Sweep", () => {
       const inPricing = REGIONAL_PRICING.IN;
       expect(inPricing.currencyCode).toBe("INR");
       expect(inPricing.currencySymbol).toBe("₹");
-      expect(inPricing.proMonthly).toBe(199);
-      expect(inPricing.proYearly).toBe(1999);
-      expect(inPricing.savingsBadge).toBe("Save 44%");
+      expect(inPricing.proMonthly).toBe(149);
+      expect(inPricing.proYearly).toBe(1499);
+      expect(inPricing.savingsBadge).toBe("Save 50%");
     });
 
     it("verifies International USD pricing structure", () => {
       const globalPricing = REGIONAL_PRICING.GLOBAL;
       expect(globalPricing.currencyCode).toBe("USD");
       expect(globalPricing.currencySymbol).toBe("$");
-      expect(globalPricing.proMonthly).toBe(9.99);
-      expect(globalPricing.proYearly).toBe(99.99);
+      expect(globalPricing.proMonthly).toBe(4.99);
+      expect(globalPricing.proYearly).toBe(39.99);
     });
   });
 

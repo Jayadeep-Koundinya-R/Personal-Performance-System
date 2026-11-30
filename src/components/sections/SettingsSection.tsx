@@ -254,7 +254,7 @@ const SettingsSection = ({ user }: { user: User }) => {
       </div>
 
       {/* ── RESPONSIVE HORIZONTAL TAB NAVIGATION BAR ── */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 bg-card/85 backdrop-blur-md border border-border p-1.5 rounded-3xl shadow-xs max-w-full">
+      <div className="flex items-center flex-wrap gap-1.5 bg-card/85 backdrop-blur-md border border-border p-1.5 rounded-3xl shadow-xs max-w-full">
         {navTabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;

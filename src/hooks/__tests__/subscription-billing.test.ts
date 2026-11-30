@@ -40,16 +40,16 @@ describe("Subscription Billing & Plan Tier Rules", () => {
     const india = REGIONAL_PRICING.IN;
     expect(india.currencySymbol).toBe("₹");
     expect(india.currencyCode).toBe("INR");
-    expect(india.proMonthly).toBe(199);
-    expect(india.proYearly).toBe(1999);
+    expect(india.proMonthly).toBe(149);
+    expect(india.proYearly).toBe(1499);
   });
 
   it("has valid Global regional pricing", () => {
     const global = REGIONAL_PRICING.GLOBAL;
     expect(global.currencySymbol).toBe("$");
     expect(global.currencyCode).toBe("USD");
-    expect(global.proMonthly).toBe(9.99);
-    expect(global.proYearly).toBe(99.99);
+    expect(global.proMonthly).toBe(4.99);
+    expect(global.proYearly).toBe(39.99);
   });
 
   it("defines core achievement badge IDs correctly", () => {

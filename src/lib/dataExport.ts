@@ -64,10 +64,14 @@ function downloadFile(content: string, filename: string, mimeType: string) {
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;
+  link.rel = "noopener";
+  link.style.display = "none";
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1500);
 }
 
 export function prepareFullExport(habits: Habit[], reflections: ReflectionEntry[]): ExportData {

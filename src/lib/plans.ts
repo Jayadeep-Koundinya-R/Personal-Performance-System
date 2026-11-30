@@ -89,26 +89,34 @@ export const REGIONAL_PRICING = {
     flag: "🇮🇳",
     currencySymbol: "₹",
     currencyCode: "INR",
-    proMonthly: 199, // ₹199/month
-    proYearly: 1999, // ₹1999/year
+    proMonthly: 149, // ₹149/month
+    proHalfYearly: 749, // ₹749/6 months
+    proYearly: 1499, // ₹1499/year
+    studentFirstYear: 99, // ₹99/first year for verified students
     teacherCommission: "10% per class fee",
     institutionPerStudentSemester: 2000,
-    proMonthlyUSD: 2.63,
-    proYearlyUSD: 26.26,
-    savingsBadge: "Save 44%",
+    proMonthlyUSD: 1.79,
+    proHalfYearlyUSD: 8.99,
+    proYearlyUSD: 17.99,
+    studentFirstYearUSD: 1.19,
+    savingsBadge: "Save 50%",
   },
   GLOBAL: {
     regionName: "International / Global",
     flag: "Global",
     currencySymbol: "$",
     currencyCode: "USD",
-    proMonthly: 9.99,
-    proYearly: 99.99,
+    proMonthly: 4.99,
+    proHalfYearly: 24.99,
+    proYearly: 39.99,
+    studentFirstYear: 1.19,
     teacherCommission: "10% per class fee",
     institutionPerStudentSemester: 49,
-    proMonthlyUSD: 9.99,
-    proYearlyUSD: 99.99,
-    savingsBadge: "Save 44%",
+    proMonthlyUSD: 4.99,
+    proHalfYearlyUSD: 24.99,
+    proYearlyUSD: 39.99,
+    studentFirstYearUSD: 1.19,
+    savingsBadge: "Save 50%",
   },
 } as const;
 

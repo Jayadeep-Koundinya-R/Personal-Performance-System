@@ -25,7 +25,7 @@ interface CheckoutModalProps {
   isOpen: boolean;
   onClose: () => void;
   region: CurrencyRegion;
-  interval?: "monthly" | "yearly";
+  interval?: "monthly" | "halfyearly" | "yearly";
   onSuccess?: () => void;
 }
 
@@ -46,8 +46,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   const pricing = REGIONAL_PRICING[region] || REGIONAL_PRICING.IN;
   const isIndia = region === "IN";
-  const amount = interval === "monthly" ? pricing.proMonthly : pricing.proYearly;
-  const priceDisplay = `${pricing.currencySymbol}${amount}/${interval === "monthly" ? "mo" : "yr"}`;
+  const amount =
+    interval === "monthly"
+      ? pricing.proMonthly
+      : interval === "halfyearly"
+      ? pricing.proHalfYearly
+      : pricing.proYearly;
+  const priceDisplay = `${pricing.currencySymbol}${amount}/${interval === "monthly" ? "mo" : interval === "halfyearly" ? "6mo" : "yr"}`;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -60,7 +65,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   if (!isOpen) return null;
 
-  const planTitle = `Student Pro (${interval === "yearly" ? "Annual" : "Monthly"})`;
+  const planTitle = `Student Pro (${
+    interval === "monthly" ? "Monthly" : interval === "halfyearly" ? "6 Months" : "Annual"
+  })`;
   const userIdentifier = user?.email || (user as any)?.name || "PPS Student";
 
   const rawSubject = `Upgrade to PPS ${planTitle} - Payment QR / Mobile Number Request`;

@@ -14,7 +14,7 @@
   - Monthly Performance Summary Metrics
 */
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useHabits } from "@/hooks/use-habits";
 import { useFocusTimer } from "@/hooks/use-focus-timer";
@@ -61,6 +61,20 @@ const CalendarSection = ({ onNavigate }: CalendarSectionProps) => {
 
   // Selected Day Drawer / Modal State
   const [selectedDayStr, setSelectedDayStr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!selectedDayStr) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedDayStr(null);
+    };
+    const handleClose = () => setSelectedDayStr(null);
+    window.addEventListener("keydown", handleKey);
+    window.addEventListener("pps_close_modals", handleClose);
+    return () => {
+      window.removeEventListener("keydown", handleKey);
+      window.removeEventListener("pps_close_modals", handleClose);
+    };
+  }, [selectedDayStr]);
 
   // Extract unique categories
   const categories = useMemo(() => {
@@ -651,6 +665,9 @@ const CalendarSection = ({ onNavigate }: CalendarSectionProps) => {
             onClick={() => setSelectedDayStr(null)}
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Habits for ${selectedDayStr}`}
               initial={{ scale: 0.9, y: 20 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.9, y: 20 }}
@@ -676,6 +693,7 @@ const CalendarSection = ({ onNavigate }: CalendarSectionProps) => {
                   onClick={() => setSelectedDayStr(null)}
                   variant="ghost"
                   size="sm"
+                  aria-label="Close day summary"
                   className="text-muted-foreground hover:text-foreground text-sm font-bold p-1 cursor-pointer"
                 >
                   <X className="w-4 h-4" />

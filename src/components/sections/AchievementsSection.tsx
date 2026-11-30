@@ -285,6 +285,26 @@ const AchievementsSection = () => {
   const todayStr = getTodayStr();
 
   const [selectedCatFilter, setSelectedCatFilter] = useState<string>("all");
+  const [personalBestAchieved, setPersonalBestAchieved] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("pps_personal_best_achieved") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const currentMaxStreak = getMaxStreak();
+    if (currentMaxStreak <= 0) return;
+    try {
+      const storedPrevBest = Number(localStorage.getItem("pps_previous_best_streak") || "0");
+      if (currentMaxStreak > storedPrevBest) {
+        localStorage.setItem("pps_previous_best_streak", String(currentMaxStreak));
+        localStorage.setItem("pps_personal_best_achieved", "true");
+        setPersonalBestAchieved(true);
+      }
+    } catch {}
+  }, [habits, getMaxStreak]);
 
   const stats = useMemo<Stats>(() => {
     const dueToday = habits.filter((h) => isHabitDueToday(h));
@@ -302,15 +322,11 @@ const AchievementsSection = () => {
     const sprintCount = focusSprintHabits.reduce((acc, h) => acc + (h.completedDates || []).length, 0);
 
     const currentMaxStreak = getMaxStreak();
-    const storedPreviousBest = Number(localStorage.getItem("pps_previous_best_streak") || "0");
-    if (currentMaxStreak > storedPreviousBest) {
-      try { localStorage.setItem("pps_previous_best_streak", String(currentMaxStreak)); } catch {}
-    }
 
     return {
       totalCompletions: habits.reduce((s, h) => s + (h.completedDates || []).length, 0),
       maxStreak: currentMaxStreak,
-      previousBestStreak: storedPreviousBest,
+      previousBestStreak: personalBestAchieved ? Math.max(0, currentMaxStreak - 1) : currentMaxStreak,
       totalHabits: habits.length,
       doneToday: doneToday.length,
       dueToday: dueToday.length,
@@ -320,7 +336,7 @@ const AchievementsSection = () => {
       restDays: restDates.length,
       focusSprintCount: sprintCount,
     };
-  }, [habits, isHabitDueToday, todayStr, getMaxStreak, calculateLevel]);
+  }, [habits, isHabitDueToday, todayStr, getMaxStreak, calculateLevel, personalBestAchieved]);
 
   useEffect(() => {
     const earned = BADGES.filter((b) => b.getProgress(stats).pct >= 100).map((b) => b.id);

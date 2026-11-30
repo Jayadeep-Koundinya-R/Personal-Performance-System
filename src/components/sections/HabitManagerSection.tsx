@@ -10,7 +10,7 @@
   - High-Contrast Glassmorphic Crisp Design
 */
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useHabits, Habit } from "@/hooks/use-habits";
 import { useSubscription } from "@/hooks/use-subscription";
@@ -115,6 +115,26 @@ const HabitManagerSection = () => {
 
   // Routine Bundles Modal State
   const [showBundles, setShowBundles] = useState(false);
+
+  useEffect(() => {
+    if (!showBundles && !editHabit) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowBundles(false);
+        setEditHabit(null);
+      }
+    };
+    const handleCloseModals = () => {
+      setShowBundles(false);
+      setEditHabit(null);
+    };
+    window.addEventListener("keydown", handleKey);
+    window.addEventListener("pps_close_modals", handleCloseModals);
+    return () => {
+      window.removeEventListener("keydown", handleKey);
+      window.removeEventListener("pps_close_modals", handleCloseModals);
+    };
+  }, [showBundles, editHabit]);
 
   // Categories extraction
   const categories = useMemo(() => {
@@ -729,6 +749,9 @@ const HabitManagerSection = () => {
             onClick={() => setShowBundles(false)}
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Curated Routine Starter Bundles"
               initial={{ scale: 0.9, y: 20 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.9, y: 20 }}
@@ -749,6 +772,7 @@ const HabitManagerSection = () => {
                   onClick={() => setShowBundles(false)}
                   variant="ghost"
                   size="sm"
+                  aria-label="Close routine bundles"
                   className="text-muted-foreground hover:text-foreground text-sm font-bold p-1 cursor-pointer"
                 >
                   <X className="w-4 h-4" />

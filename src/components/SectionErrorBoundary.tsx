@@ -1,6 +1,7 @@
 import React, { Component, ReactNode } from "react";
 import { AlertCircle, RefreshCw, Home } from "lucide-react";
 import { captureSentryException } from "@/lib/telemetry/sentry";
+import { isChunkLoadError } from "@/lib/lazyWithRetry";
 
 interface Props {
   children: ReactNode;
@@ -33,6 +34,10 @@ export class SectionErrorBoundary extends Component<Props, State> {
   }
 
   handleRetry = () => {
+    if (isChunkLoadError(this.state.error)) {
+      window.location.reload();
+      return;
+    }
     this.setState({ hasError: false, error: null });
   };
 

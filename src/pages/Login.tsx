@@ -520,10 +520,10 @@ const LoginPage = () => {
                 {tab === "signin" && (
                   <motion.div
                     key="signin"
-                    initial={{ opacity: 0, x: 10 }}
+                    initial={{ opacity: 0, x: 6 }}
                     animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -10 }}
-                    transition={{ duration: 0.2 }}
+                    exit={{ opacity: 0, x: -6 }}
+                    transition={{ duration: 0.1 }}
                     className="space-y-4"
                   >
                     <div className="space-y-1">
@@ -749,10 +749,10 @@ const LoginPage = () => {
                 {tab === "demo" && (
                   <motion.div
                     key="demo"
-                    initial={{ opacity: 0, x: 10 }}
+                    initial={{ opacity: 0, x: 6 }}
                     animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -10 }}
-                    transition={{ duration: 0.2 }}
+                    exit={{ opacity: 0, x: -6 }}
+                    transition={{ duration: 0.1 }}
                     className="space-y-4"
                   >
                     <div className="p-3.5 bg-pps-green/10 border border-pps-green/30 rounded-2xl flex items-center gap-3">

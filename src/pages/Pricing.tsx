@@ -27,8 +27,11 @@ import {
   Sun,
   Moon,
   Clock,
+  Mail,
 } from "lucide-react";
 import { toast } from "sonner";
+
+const SUPPORT_EMAIL = "upalakshyasupport@gmail.com";
 
 /* ── V1 Core Feature Comparison Data ─────────────────── */
 const FEATURES: {
@@ -63,7 +66,7 @@ function PricingContent() {
   const hasActiveAccount = isLoggedIn && !user?.isGuest;
   const { isPro, startCheckout, loading } = useSubscription();
   const { theme, toggleTheme } = useTheme();
-  const [interval, setInterval] = useState<"monthly" | "yearly">("yearly");
+  const [interval, setInterval] = useState<"monthly" | "halfyearly" | "yearly">("yearly");
   const [region, setRegionState] = useState<CurrencyRegion>(() => {
     const saved = localStorage.getItem("pps_billing_region");
     return saved === "IN" || saved === "GLOBAL" ? saved : "IN";
@@ -72,10 +75,38 @@ function PricingContent() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
   const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState(false);
+  const [isStudentDiscountOpen, setIsStudentDiscountOpen] = useState(false);
 
   const selectRegion = (r: CurrencyRegion) => {
     setRegionState(r);
     localStorage.setItem("pps_billing_region", r);
+  };
+
+  const requestStudentDiscount = () => {
+    const subject = encodeURIComponent("Student Discount Request - PPS Student Pro ₹99/First Year");
+    const body = encodeURIComponent(`Hi UpaLakshya Support Team,
+
+I am a verified student and would like to request the Student Pro discount for Personal Performance System (PPS).
+
+• Plan: Student Pro - First Year Special
+• Amount: ₹99 (discounted from ₹1,499/year)
+• User Account: ${user?.email || "Not logged in"}
+• Institution: [Your College/University]
+• Student ID: [Your Student ID Number]
+• Course/Year: [Your Course & Year]
+
+Please verify my student status and reply with the payment QR code / mobile number so I can complete payment and activate my Student Pro plan.
+
+I will attach my student ID card / bonafide certificate as proof.
+
+Thank you!`);
+    const gmailWebUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${SUPPORT_EMAIL}&su=${subject}&body=${body}`;
+    const mailtoUrl = `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
+    navigator.clipboard.writeText(SUPPORT_EMAIL);
+    window.open(gmailWebUrl, "_blank", "noopener,noreferrer");
+    toast.success("Opening Gmail Composer...", {
+      description: "Pre-filled with student discount request! Attach your student ID card.",
+    });
   };
 
   const pricingConfig = REGIONAL_PRICING[region];
@@ -198,7 +229,19 @@ function PricingContent() {
                     : "text-muted-foreground hover:text-foreground hover:bg-surface/70"
                 }`}
               >
-                Monthly Billing
+                Monthly
+              </Button>
+
+              <Button
+                variant="ghost"
+                onClick={() => setInterval("halfyearly")}
+                className={`px-5 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer h-auto ${
+                  interval === "halfyearly"
+                    ? "bg-primary text-primary-foreground shadow-sm hover:bg-primary hover:text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground hover:bg-surface/70"
+                }`}
+              >
+                6 Months
               </Button>
 
               <Button
@@ -210,7 +253,7 @@ function PricingContent() {
                     : "text-muted-foreground hover:text-foreground hover:bg-surface/70"
                 }`}
               >
-                <span>Annual Billing</span>
+                <span>Annual</span>
                 <span className={`text-[10px] px-2 py-0.5 rounded-md font-black tracking-wide ${
                   interval === "yearly"
                     ? "bg-amber-400 text-black"
@@ -223,112 +266,177 @@ function PricingContent() {
           </div>
         </div>
 
-        {/* ── 3 Main Plan Cards Grid ── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto items-stretch">
+        {/* ── 4 Main Plan Cards Grid (single row) ── */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 max-w-7xl mx-auto items-stretch">
           {/* Card 1: Personal Free */}
-          <div className="p-6 sm:p-7 rounded-3xl bg-card/60 backdrop-blur-xl border border-border/80 flex flex-col justify-between space-y-6 shadow-xl hover:border-primary/40 hover:scale-[1.01] transition-all duration-300 group">
-            <div className="space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-surface/90 border border-border flex items-center justify-center text-2xl shadow-sm group-hover:scale-110 transition-transform">
-                <Sparkles className="w-6 h-6 text-primary" />
+          <div className="p-5 sm:p-6 rounded-3xl bg-card/60 backdrop-blur-xl border border-border/80 flex flex-col justify-between space-y-4 shadow-xl hover:border-primary/40 hover:scale-[1.01] transition-all duration-300 group">
+            <div className="space-y-3">
+              <div className="w-11 h-11 rounded-2xl bg-surface/90 border border-border flex items-center justify-center text-2xl shadow-sm group-hover:scale-110 transition-transform">
+                <Sparkles className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <h3 className="text-lg font-black text-foreground font-mono">Personal Free</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">Foundational solo habit & focus system</p>
+                <h3 className="text-base font-black text-foreground font-mono">Free</h3>
+                <p className="text-[11px] text-muted-foreground mt-0.5">Foundational habit & focus system</p>
               </div>
-              <div className="font-mono text-3xl font-black text-foreground">
-                {symbol}0 <span className="text-xs font-normal text-muted-foreground">/ forever</span>
+              <div className="font-mono text-2xl font-black text-foreground">
+                {symbol}0 <span className="text-[11px] font-normal text-muted-foreground">/ forever</span>
               </div>
-              <ul className="space-y-2.5 text-xs text-muted-foreground font-medium pt-3 border-t border-border/40">
-                <li className="flex items-center gap-2 text-foreground"><Check className="w-4 h-4 text-primary flex-shrink-0" /> Up to 15 Active Habits</li>
-                <li className="flex items-center gap-2 text-foreground"><Check className="w-4 h-4 text-primary flex-shrink-0" /> Pomodoro Focus Studio & Zen Mode</li>
-                <li className="flex items-center gap-2 text-foreground"><Check className="w-4 h-4 text-primary flex-shrink-0" /> 2 Procedural 432Hz Soundscapes</li>
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-primary flex-shrink-0" /> Guided Evening Reflections</li>
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-primary flex-shrink-0" /> 1 Streak Shield / month</li>
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-primary flex-shrink-0" /> 7-Day Analytics & Reports</li>
+              <ul className="space-y-2 text-[11px] text-muted-foreground font-medium pt-2 border-t border-border/40">
+                <li className="flex items-center gap-1.5 text-foreground"><Check className="w-3.5 h-3.5 text-primary flex-shrink-0" /> Up to 15 Habits</li>
+                <li className="flex items-center gap-1.5 text-foreground"><Check className="w-3.5 h-3.5 text-primary flex-shrink-0" /> Pomodoro Focus Studio</li>
+                <li className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-primary flex-shrink-0" /> 432Hz Soundscapes</li>
+                <li className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-primary flex-shrink-0" /> Evening Reflections</li>
+                <li className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-primary flex-shrink-0" /> 7-Day Analytics</li>
               </ul>
             </div>
-
             <Link
               to={hasActiveAccount ? "/dashboard" : "/login?tab=signup"}
-              className="w-full py-3 rounded-2xl bg-surface hover:bg-card border border-border text-foreground font-bold text-xs text-center transition-all block shadow-xs"
+              className="w-full py-2.5 rounded-xl bg-surface hover:bg-card border border-border text-foreground font-bold text-[11px] text-center transition-all block shadow-xs"
             >
-              {hasActiveAccount ? "Go to Dashboard →" : "Start Free Today"}
+              {hasActiveAccount ? "Go to Dashboard →" : "Start Free →"}
             </Link>
           </div>
 
-          {/* Card 2: Student Pro (Recommended Tier) */}
-          <div className="p-6 sm:p-8 rounded-3xl dark:bg-gradient-to-b dark:from-[#161a33] dark:via-[#111528] dark:to-primary/20 bg-gradient-to-b from-indigo-50 via-white to-primary/15 border-2 border-primary ring-2 ring-primary/25 shadow-2xl shadow-primary/25 flex flex-col justify-between space-y-6 relative md:-translate-y-1 transition-all duration-300">
-            <div className="absolute -top-3.5 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-primary to-accent text-white text-[10px] font-mono font-black uppercase px-4 py-1 rounded-full shadow-lg border border-white/20 tracking-wider inline-flex items-center gap-1 whitespace-nowrap">
-              <Star className="w-3 h-3 fill-current" />
+          {/* Card 2: Pro (Recommended) */}
+          <div className="p-5 sm:p-6 rounded-3xl dark:bg-gradient-to-b dark:from-[#161a33] dark:via-[#111528] dark:to-primary/20 bg-gradient-to-b from-indigo-50 via-white to-primary/15 border-2 border-primary ring-2 ring-primary/25 shadow-2xl shadow-primary/25 flex flex-col justify-between space-y-4 relative transition-all duration-300">
+            <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-primary to-accent text-white text-[9px] font-mono font-black uppercase px-3 py-1 rounded-full shadow-lg border border-white/20 tracking-wider inline-flex items-center gap-1 whitespace-nowrap">
+              <Star className="w-2.5 h-2.5 fill-current" />
               <span>Recommended</span>
             </div>
 
-            <div className="space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-primary/20 border border-primary/40 flex items-center justify-center text-primary shadow-md">
-                <Zap className="w-6 h-6 text-primary" />
+            <div className="space-y-3">
+              <div className="w-11 h-11 rounded-2xl bg-primary/20 border border-primary/40 flex items-center justify-center text-primary shadow-md">
+                <Zap className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <h3 className="text-lg font-black text-foreground font-mono">Student Pro</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">High-octane performance for achievers</p>
+                <h3 className="text-base font-black text-foreground font-mono">Pro</h3>
+                <p className="text-[11px] text-muted-foreground mt-0.5">High-octane performance for achievers</p>
               </div>
-              <div className="font-mono text-3xl font-black text-foreground">
-                {symbol}{interval === "monthly" ? pricingConfig.proMonthly : Math.round(pricingConfig.proYearly / 12)}
-                <span className="text-xs font-normal text-muted-foreground"> / month</span>
+              <div className="font-mono text-2xl font-black text-foreground">
+                {symbol}{
+                  interval === "monthly"
+                    ? pricingConfig.proMonthly
+                    : interval === "halfyearly"
+                    ? Math.round(pricingConfig.proHalfYearly / 6)
+                    : Math.round(pricingConfig.proYearly / 12)
+                }
+                <span className="text-[11px] font-normal text-muted-foreground"> / mo</span>
               </div>
-              <ul className="space-y-2.5 text-xs text-foreground font-medium pt-3 border-t border-border/40">
-                <li className="flex items-center gap-2 font-bold"><Check className="w-4 h-4 text-primary flex-shrink-0" /> Unlimited Habits & Circadian Alarms</li>
-                <li className="flex items-center gap-2 font-bold"><Check className="w-4 h-4 text-primary flex-shrink-0" /> All 4 Procedural 432Hz Soundscapes</li>
-                <li className="flex items-center gap-2 font-bold"><Check className="w-4 h-4 text-primary flex-shrink-0" /> Executive PDF, CSV & JSON Reports</li>
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-primary flex-shrink-0" /> Unlimited Local AI Performance Coach</li>
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-primary flex-shrink-0" /> 3 Streak Freezes + Auto-Shield</li>
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-primary flex-shrink-0" /> Full Historical Velocity Analytics</li>
+              <ul className="space-y-2 text-[11px] text-foreground font-medium pt-2 border-t border-border/40">
+                <li className="flex items-center gap-1.5 font-bold"><Check className="w-3.5 h-3.5 text-primary flex-shrink-0" /> Unlimited Habits & Alarms</li>
+                <li className="flex items-center gap-1.5 font-bold"><Check className="w-3.5 h-3.5 text-primary flex-shrink-0" /> All 432Hz Soundscapes</li>
+                <li className="flex items-center gap-1.5 font-bold"><Check className="w-3.5 h-3.5 text-primary flex-shrink-0" /> PDF/CSV/JSON Reports</li>
+                <li className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-primary flex-shrink-0" /> AI Performance Coach</li>
+                <li className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-primary flex-shrink-0" /> Full Analytics History</li>
               </ul>
             </div>
 
             <Button
               onClick={() => setIsCheckoutModalOpen(true)}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-primary via-secondary to-accent text-white font-black text-xs shadow-xl shadow-primary/30 hover:opacity-95 transition-all cursor-pointer h-auto hover:scale-[1.01]"
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-primary via-secondary to-accent text-white font-black text-[11px] shadow-xl shadow-primary/30 hover:opacity-95 transition-all cursor-pointer h-auto hover:scale-[1.01]"
             >
-              {isPro ? "Current Plan Active (Pro)" : `Upgrade to Pro (${interval === "yearly" ? "Annual" : "Monthly"}) →`}
+              {isPro ? "Current Plan ✓" : `Upgrade to Pro →`}
             </Button>
           </div>
 
-          {/* Card 4: Campus & Institutional */}
-          <div className="p-6 sm:p-7 rounded-3xl bg-card/60 backdrop-blur-xl border border-secondary/30 flex flex-col justify-between space-y-6 shadow-xl hover:border-secondary/60 hover:scale-[1.01] transition-all duration-300 group">
-            <div className="space-y-4">
+          {/* Card 3: Student Pro (₹99 First Year) */}
+          <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-b from-emerald-50 via-white to-emerald-100 dark:from-emerald-950/40 dark:via-card dark:to-emerald-900/30 border-2 border-emerald-200 dark:border-emerald-500/30 ring-2 ring-emerald-100 dark:ring-emerald-900/50 shadow-2xl shadow-emerald/20 flex flex-col justify-between space-y-4 transition-all duration-300">
+            <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-emerald-400 to-emerald-600 text-white text-[9px] font-mono font-black uppercase px-3 py-1 rounded-full shadow-lg border border-white/30 tracking-wider inline-flex items-center gap-1 whitespace-nowrap">
+              <Award className="w-2.5 h-2.5 fill-current" />
+              <span>Student Deal</span>
+            </div>
+
+            <div className="space-y-3">
+              <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/40 flex items-center justify-center text-emerald-500 shadow-md">
+                <Star className="w-5 h-5 text-emerald-500" />
+              </div>
+              <div>
+                <h3 className="text-base font-black text-foreground font-mono">Student Pro</h3>
+                <p className="text-[11px] text-emerald-800 dark:text-emerald-300 mt-0.5">Verified students only</p>
+              </div>
+              <div className="font-mono text-2xl font-black text-emerald-700 dark:text-emerald-300">
+                {symbol}{pricingConfig.studentFirstYear}
+                <span className="text-[11px] font-normal text-emerald-700/80 dark:text-emerald-400/80"> / 1st year</span>
+              </div>
+              <div className="text-[10px] text-emerald-700 dark:text-emerald-300 font-bold text-center">
+                <span className="line-through text-emerald-400 dark:text-emerald-500">{symbol}{pricingConfig.proYearly}</span> → <span className="text-emerald-600 dark:text-emerald-400">{symbol}{pricingConfig.studentFirstYear}</span>
+              </div>
+              <ul className="space-y-2 text-[11px] text-emerald-800 dark:text-emerald-200 font-medium pt-2 border-t border-emerald-200/50 dark:border-emerald-500/20">
+                <li className="flex items-center gap-1.5 font-bold"><Check className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" /> All Pro features</li>
+                <li className="flex items-center gap-1.5 font-bold"><Check className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" /> Unlimited habits & alarms</li>
+                <li className="flex items-center gap-1.5 font-bold"><Check className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" /> AI Coach + reports</li>
+                <li className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" /> Verify student ID via email</li>
+              </ul>
+            </div>
+
+            <Button
+              onClick={requestStudentDiscount}
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-black text-[11px] shadow-xl shadow-emerald/30 hover:opacity-95 transition-all cursor-pointer h-auto hover:scale-[1.01]"
+            >
+              <Mail className="w-3.5 h-3.5 mr-1" />
+              Get Student Deal →
+            </Button>
+            <p className="text-[9px] text-emerald-600 dark:text-emerald-400 font-mono text-center">
+              Email student ID to {SUPPORT_EMAIL}
+            </p>
+          </div>
+
+          {/* Card 4: Campus License (Contact Admin) */}
+          <div className="p-5 sm:p-6 rounded-3xl bg-card/60 backdrop-blur-xl border border-secondary/30 flex flex-col justify-between space-y-4 shadow-xl hover:border-secondary/60 hover:scale-[1.01] transition-all duration-300 group">
+            <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-2xl bg-secondary/20 text-secondary border border-secondary/30 flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform">
-                  <Building2 className="w-6 h-6 text-secondary" />
+                <div className="w-11 h-11 rounded-2xl bg-secondary/20 text-secondary border border-secondary/30 flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform">
+                  <Building2 className="w-5 h-5 text-secondary" />
                 </div>
-                <span className="text-[10px] font-mono font-black text-pps-orange bg-pps-orange/10 px-2.5 py-1 rounded-full border border-pps-orange/30 uppercase flex items-center gap-1">
-                  <Clock className="w-3 h-3" /> Planned
+                <span className="text-[9px] font-mono font-black text-pps-orange bg-pps-orange/10 px-2 py-0.5 rounded-full border border-pps-orange/30 uppercase flex items-center gap-1">
+                  <Clock className="w-2.5 h-2.5" /> Planned
                 </span>
               </div>
               <div>
-                <h3 className="text-lg font-black text-foreground font-mono">Campus License</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">For colleges, academies & schools (Inquiry & Pilots)</p>
+                <h3 className="text-base font-black text-foreground font-mono">Campus</h3>
+                <p className="text-[11px] text-muted-foreground mt-0.5">For colleges & schools</p>
               </div>
-              <div className="font-mono text-2xl font-black text-foreground">
+              <div className="font-mono text-xl font-black text-foreground">
                 {symbol}{region === "IN" ? "2,000" : "49"}
-                <span className="text-xs font-normal text-muted-foreground"> / student / sem</span>
+                <span className="text-[11px] font-normal text-muted-foreground"> / student / sem</span>
               </div>
-              <ul className="space-y-2.5 text-xs text-muted-foreground font-medium pt-3 border-t border-border/40">
-                <li className="flex items-center gap-2 text-foreground font-bold"><Check className="w-4 h-4 text-secondary flex-shrink-0" /> Bulk 1-Click CSV Student Rosters</li>
-                <li className="flex items-center gap-2 text-foreground font-bold"><Check className="w-4 h-4 text-secondary flex-shrink-0" /> Multi-Faculty Teaching Portals</li>
-                <li className="flex items-center gap-2 text-foreground font-bold"><Check className="w-4 h-4 text-secondary flex-shrink-0" /> Department Attendance Audit Logs</li>
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-secondary flex-shrink-0" /> Campus-Wide Leaderboards</li>
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-secondary flex-shrink-0" /> Google & Edu SSO / SAML</li>
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-secondary flex-shrink-0" /> Dedicated Account Manager</li>
+              <ul className="space-y-2 text-[11px] text-muted-foreground font-medium pt-2 border-t border-border/40">
+                <li className="flex items-center gap-1.5 text-foreground font-bold"><Check className="w-3.5 h-3.5 text-secondary flex-shrink-0" /> Bulk Student Rosters</li>
+                <li className="flex items-center gap-1.5 text-foreground font-bold"><Check className="w-3.5 h-3.5 text-secondary flex-shrink-0" /> Faculty Portals</li>
+                <li className="flex items-center gap-1.5 text-foreground font-bold"><Check className="w-3.5 h-3.5 text-secondary flex-shrink-0" /> Attendance Audit Logs</li>
+                <li className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-secondary flex-shrink-0" /> Campus Leaderboards</li>
+                <li className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-secondary flex-shrink-0" /> Edu SSO / SAML</li>
               </ul>
             </div>
 
             <Button
               variant="outline"
-              onClick={() => setIsDemoModalOpen(true)}
-              className="w-full py-3 rounded-2xl bg-secondary/15 text-secondary hover:bg-secondary/25 border border-secondary/30 font-extrabold text-xs text-center transition-all block shadow-xs cursor-pointer h-auto"
+              onClick={() => {
+                const subject = encodeURIComponent("Campus License Inquiry - PPS");
+                const body = encodeURIComponent(`Hi Admin,
+
+I am interested in the Campus License for Personal Performance System (PPS).
+
+• Institution: [Your College/School]
+• Number of Students: [Count]
+• Contact: ${user?.email || "Not logged in"}
+
+Please share details about campus licensing, pricing, and onboarding.
+
+Thank you!`);
+                window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
+                toast.success("Opening Email to Admin...", {
+                  description: "Tell us about your institution for campus licensing.",
+                });
+              }}
+              className="w-full py-2.5 rounded-xl bg-secondary/15 text-secondary hover:bg-secondary/25 border border-secondary/30 font-extrabold text-[11px] text-center transition-all block shadow-xs cursor-pointer h-auto"
             >
-              Request Institutional PO & Demo ↓
+              <Mail className="w-3.5 h-3.5 mr-1" />
+              Contact Admin →
             </Button>
+            <p className="text-[9px] text-muted-foreground font-mono text-center">
+              Email: {SUPPORT_EMAIL}
+            </p>
           </div>
         </div>
 

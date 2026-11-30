@@ -117,14 +117,14 @@ describe("v0.95 UI/UX Polish & v1.0 Prep Verification Suite", () => {
       // Razorpay INR pricing
       expect(inConfig.currencyCode).toBe("INR");
       expect(inConfig.currencySymbol).toBe("₹");
-      expect(inConfig.proMonthly).toBe(199);
-      expect(inConfig.proYearly).toBe(1999);
+      expect(inConfig.proMonthly).toBe(149);
+      expect(inConfig.proYearly).toBe(1499);
 
       // Stripe USD pricing
       expect(globalConfig.currencyCode).toBe("USD");
       expect(globalConfig.currencySymbol).toBe("$");
-      expect(globalConfig.proMonthly).toBe(9.99);
-      expect(globalConfig.proYearly).toBe(99.99);
+      expect(globalConfig.proMonthly).toBe(4.99);
+      expect(globalConfig.proYearly).toBe(39.99);
     });
   });
 });

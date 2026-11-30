@@ -38,19 +38,19 @@ describe("Authentication & Pricing Bugfixes Verification", () => {
       const inPricing = REGIONAL_PRICING.IN;
       expect(inPricing.currencySymbol).toBe("₹");
       expect(inPricing.currencyCode).toBe("INR");
-      expect(inPricing.proMonthly).toBe(199);
-      expect(inPricing.proYearly).toBe(1999);
+      expect(inPricing.proMonthly).toBe(149);
+      expect(inPricing.proYearly).toBe(1499);
       expect(inPricing.institutionPerStudentSemester).toBe(2000);
       expect(inPricing.teacherCommission).toBe("10% per class fee");
-      expect(inPricing.savingsBadge).toBe("Save 44%");
+      expect(inPricing.savingsBadge).toBe("Save 50%");
     });
 
     it("ensures Global regional pricing is consistent across all definitions", () => {
       const globalPricing = REGIONAL_PRICING.GLOBAL;
       expect(globalPricing.currencySymbol).toBe("$");
       expect(globalPricing.currencyCode).toBe("USD");
-      expect(globalPricing.proMonthly).toBe(9.99);
-      expect(globalPricing.proYearly).toBe(99.99);
+      expect(globalPricing.proMonthly).toBe(4.99);
+      expect(globalPricing.proYearly).toBe(39.99);
       expect(globalPricing.institutionPerStudentSemester).toBe(49);
       expect(globalPricing.teacherCommission).toBe("10% per class fee");
     });

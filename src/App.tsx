@@ -1,4 +1,5 @@
-import { useEffect, lazy, Suspense, useState } from "react";
+import { useEffect, Suspense, useState } from "react";
+import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { MotionConfig } from "framer-motion";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -25,19 +26,19 @@ import { AppLockModal } from "@/components/auth/AppLockModal";
 import { useAppLock, AppLockProvider } from "@/hooks/use-app-lock";
 import { CommandPalette } from "@/components/ui/command-palette";
 
-const LoginPage = lazy(() => import("./pages/Login"));
-const DashboardPage = lazy(() => import("./pages/Dashboard"));
-const OnboardingPage = lazy(() => import("./pages/Onboarding"));
-const SettingsPage = lazy(() => import("./pages/Settings"));
-const ResetPasswordPage = lazy(() => import("./pages/ResetPassword"));
-const PricingPage = lazy(() => import("./pages/Pricing"));
-const PrivacyPage = lazy(() => import("./pages/Privacy"));
-const TermsPage = lazy(() => import("./pages/Terms"));
-const FocusCallWindow = lazy(() => import("./pages/FocusCallWindow"));
-const MeetingRoom = lazy(() => import("./pages/MeetingRoom"));
-const MarketplacePage = lazy(() => import("./pages/Marketplace"));
-const RoadmapPage = lazy(() => import("./pages/Roadmap"));
-const NotFound = lazy(() => import("./pages/NotFound"));
+const LoginPage = lazyWithRetry(() => import("./pages/Login"));
+const DashboardPage = lazyWithRetry(() => import("./pages/Dashboard"));
+const OnboardingPage = lazyWithRetry(() => import("./pages/Onboarding"));
+const SettingsPage = lazyWithRetry(() => import("./pages/Settings"));
+const ResetPasswordPage = lazyWithRetry(() => import("./pages/ResetPassword"));
+const PricingPage = lazyWithRetry(() => import("./pages/Pricing"));
+const PrivacyPage = lazyWithRetry(() => import("./pages/Privacy"));
+const TermsPage = lazyWithRetry(() => import("./pages/Terms"));
+const FocusCallWindow = lazyWithRetry(() => import("./pages/FocusCallWindow"));
+const MeetingRoom = lazyWithRetry(() => import("./pages/MeetingRoom"));
+const MarketplacePage = lazyWithRetry(() => import("./pages/Marketplace"));
+const RoadmapPage = lazyWithRetry(() => import("./pages/Roadmap"));
+const NotFound = lazyWithRetry(() => import("./pages/NotFound"));
 
 const RouteFallback = () => (
   <div className="min-h-screen flex items-center justify-center bg-background">

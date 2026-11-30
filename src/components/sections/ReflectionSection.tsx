@@ -249,7 +249,7 @@ const ReflectionSection = () => {
           {/* Tag Selector */}
           <div className="space-y-1.5">
             <label className="text-xs font-extrabold text-foreground font-mono">3. Add Tag</label>
-            <div className="flex items-center gap-1 overflow-x-auto pb-1 max-w-full">
+            <div className="flex items-center flex-wrap gap-1.5 max-w-full">
               {TAG_SUGGESTIONS.map((tag) => (
                 <Button
                   key={tag}

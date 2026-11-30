@@ -62,19 +62,20 @@ import { GuidedTooltipTour } from "@/components/onboarding/GuidedTooltipTour";
 
 
 
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
+import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import DashboardSection from "@/components/sections/DashboardSection";
 import DailyTrackerSection from "@/components/sections/DailyTrackerSection";
 import CalendarSection from "@/components/sections/CalendarSection";
-const AnalyticsSection = lazy(() => import("@/components/sections/AnalyticsSection").then(m => ({ default: m.default })));
-const StreakSection = lazy(() => import("@/components/sections/StreakSection").then(m => ({ default: m.default })));
-const ReflectionSection = lazy(() => import("@/components/sections/ReflectionSection").then(m => ({ default: m.default })));
-const HabitManagerSection = lazy(() => import("@/components/sections/HabitManagerSection").then(m => ({ default: m.default })));
-const ReminderSection = lazy(() => import("@/components/sections/ReminderSection").then(m => ({ default: m.default })));
-const AchievementsSection = lazy(() => import("@/components/sections/AchievementsSection").then(m => ({ default: m.default })));
-const SocialSection = lazy(() => import("@/components/sections/SocialSection").then(m => ({ default: m.default })));
-const ReportsSection = lazy(() => import("@/components/sections/ReportsSection").then(m => ({ default: m.default })));
-const SettingsSection = lazy(() => import("@/components/sections/SettingsSection").then(m => ({ default: m.default })));
+import AnalyticsSection from "@/components/sections/AnalyticsSection";
+import StreakSection from "@/components/sections/StreakSection";
+import ReflectionSection from "@/components/sections/ReflectionSection";
+import HabitManagerSection from "@/components/sections/HabitManagerSection";
+import ReminderSection from "@/components/sections/ReminderSection";
+import AchievementsSection from "@/components/sections/AchievementsSection";
+import ReportsSection from "@/components/sections/ReportsSection";
+import SettingsSection from "@/components/sections/SettingsSection";
+const SocialSection = lazyWithRetry(() => import("@/components/sections/SocialSection").then(m => ({ default: m.default })));
 
 export interface NavItemConfig {
   key: string;
@@ -725,20 +726,21 @@ function DashboardInner({ user }: { user: User }) {
       case "dashboard": return <DashboardSection onNavigate={navigateToSection} userEmail={user.email} suppressNudge={activeTopBanner === "triage" || activeTopBanner === "notification"} />;
       case "tracker": return <DailyTrackerSection onNavigate={navigateToSection} />;
       case "calendar": return <CalendarSection onNavigate={navigateToSection} />;
-      case "analytics": return <Suspense fallback={<LoadingFallback />}><AnalyticsSection onNavigate={navigateToSection} /></Suspense>;
-      case "streak": return <Suspense fallback={<LoadingFallback />}><StreakSection onNavigate={navigateToSection} /></Suspense>;
-      case "achievements": return <Suspense fallback={<LoadingFallback />}><AchievementsSection /></Suspense>;
+      case "analytics": return <AnalyticsSection onNavigate={navigateToSection} />;
+      case "streak": return <StreakSection onNavigate={navigateToSection} />;
+      case "achievements": return <AchievementsSection />;
       case "social":
         return FEATURE_FLAGS.ENABLE_VIDEO_ROOMS ? (
           <Suspense fallback={<LoadingFallback />}><SocialSection /></Suspense>
         ) : (
           <DashboardSection onNavigate={navigateToSection} userEmail={user.email} suppressNudge={activeTopBanner === "triage" || activeTopBanner === "notification"} />
         );
-      case "reports": return <Suspense fallback={<LoadingFallback />}><ReportsSection onNavigate={navigateToSection} /></Suspense>;
-      case "reflections": return <Suspense fallback={<LoadingFallback />}><ReflectionSection /></Suspense>;
-      case "habits": return <Suspense fallback={<LoadingFallback />}><HabitManagerSection /></Suspense>;
-      case "reminders": return <Suspense fallback={<LoadingFallback />}><ReminderSection /></Suspense>;
-      case "settings": return <Suspense fallback={<LoadingFallback />}><SettingsSection user={user} /></Suspense>;
+      case "reports": return <ReportsSection onNavigate={navigateToSection} />;
+      case "reflections": return <ReflectionSection />;
+      case "habits": return <HabitManagerSection />;
+      case "reminders": return <ReminderSection />;
+      case "settings": return <SettingsSection user={user} />;
+      default: return <DashboardSection onNavigate={navigateToSection} userEmail={user.email} suppressNudge={activeTopBanner === "triage" || activeTopBanner === "notification"} />;
     }
   };
 
@@ -943,10 +945,10 @@ function DashboardInner({ user }: { user: User }) {
         <aside
           className={`
             bg-card/90 backdrop-blur-xl border-r border-border/80 flex flex-col flex-shrink-0
-            md:relative md:translate-x-0
+            md:relative md:translate-x-0 md:pointer-events-auto
             fixed top-0 bottom-0 left-0 z-[1001] transition-all duration-300
             ${sidebarCollapsed ? "md:w-[72px]" : "md:w-[240px]"}
-            ${sidebarOpen ? "w-[240px] translate-x-0" : "-translate-x-full md:translate-x-0"}
+            ${sidebarOpen ? "w-[240px] translate-x-0 pointer-events-auto" : "w-[240px] -translate-x-full pointer-events-none"}
           `}
           style={{ boxShadow: "var(--card-shadow)" }}
         >
