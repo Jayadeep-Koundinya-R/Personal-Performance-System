@@ -17,7 +17,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useAchievements } from "@/hooks/use-achievements";
 import { useSubscription } from "@/hooks/use-subscription";
 import { CORE_BADGE_IDS } from "@/lib/plans";
-import { Award, Trophy, Star, Flame, Check, Lock, Sparkles, Zap, Shield, Sprout, Medal, Sword, CheckCircle2, Target, Crown, ClipboardList, Cpu, Gem } from "lucide-react";
+import { Award, Trophy, Star, Flame, Check, Lock, Sparkles, Zap, Shield, Sprout, Medal, Sword, CheckCircle2, Target, Crown, ClipboardList, Cpu, Gem, TrendingUp, Activity, Timer } from "lucide-react";
 import { toast } from "sonner";
 import { getRecoveryXPClaimedDates, getMicroCompletionsMap } from "@/lib/dashboard/microHabits";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,7 @@ interface Badge {
 interface Stats {
   totalCompletions: number;
   maxStreak: number;
+  previousBestStreak: number;
   totalHabits: number;
   doneToday: number;
   dueToday: number;
@@ -51,6 +52,9 @@ const BADGE_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>
   streak_3: Medal,
   streak_7: Sword,
   streak_30: Trophy,
+  streak_90: Activity,
+  streak_365: Timer,
+  personal_best: TrendingUp,
   completions_10: CheckCircle2,
   completions_50: Target,
   completions_100: Award,
@@ -105,6 +109,40 @@ const BADGES: Badge[] = [
     xpReward: 250,
     requirementText: "30-Day Streak",
     getProgress: (s) => ({ current: Math.min(s.maxStreak, 30), total: 30, pct: Math.min(100, (s.maxStreak / 30) * 100) }),
+  },
+  {
+    id: "streak_90",
+    name: "Iron Will",
+    category: "streak",
+    description: "Achieve a 90-day unbroken streak",
+    icon: "streak_90",
+    xpReward: 750,
+    requirementText: "90-Day Streak",
+    getProgress: (s) => ({ current: Math.min(s.maxStreak, 90), total: 90, pct: Math.min(100, (s.maxStreak / 90) * 100) }),
+  },
+  {
+    id: "streak_365",
+    name: "One Year Legend",
+    category: "streak",
+    description: "Achieve a 365-day unbroken streak",
+    icon: "streak_365",
+    xpReward: 3000,
+    requirementText: "365-Day Streak",
+    getProgress: (s) => ({ current: Math.min(s.maxStreak, 365), total: 365, pct: Math.min(100, (s.maxStreak / 365) * 100) }),
+  },
+  {
+    id: "personal_best",
+    name: "New Record",
+    category: "streak",
+    description: "Set a new personal best streak (beat your previous best)",
+    icon: "personal_best",
+    xpReward: 200,
+    requirementText: "New Personal Best",
+    getProgress: (s) => ({
+      current: s.maxStreak > (s.previousBestStreak || 0) ? 1 : 0,
+      total: 1,
+      pct: s.maxStreak > (s.previousBestStreak || 0) ? 100 : 0,
+    }),
   },
   {
     id: "completions_10",
@@ -263,9 +301,16 @@ const AchievementsSection = () => {
     const focusSprintHabits = habits.filter((h) => h.requires_focus_timer);
     const sprintCount = focusSprintHabits.reduce((acc, h) => acc + (h.completedDates || []).length, 0);
 
+    const currentMaxStreak = getMaxStreak();
+    const storedPreviousBest = Number(localStorage.getItem("pps_previous_best_streak") || "0");
+    if (currentMaxStreak > storedPreviousBest) {
+      try { localStorage.setItem("pps_previous_best_streak", String(currentMaxStreak)); } catch {}
+    }
+
     return {
       totalCompletions: habits.reduce((s, h) => s + (h.completedDates || []).length, 0),
-      maxStreak: getMaxStreak(),
+      maxStreak: currentMaxStreak,
+      previousBestStreak: storedPreviousBest,
       totalHabits: habits.length,
       doneToday: doneToday.length,
       dueToday: dueToday.length,

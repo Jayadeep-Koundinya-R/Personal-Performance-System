@@ -3,14 +3,42 @@ import { supabase } from "@/integrations/supabase/client";
 import { getTodayStr } from "@/lib/dashboard/recommendations";
 import { toast } from "sonner";
 
+export type NotificationCategory =
+  | "reminder"
+  | "alarm"
+  | "streak"
+  | "levelup"
+  | "achievement"
+  | "curfew"
+  | "circadian";
+
+export interface NotificationPrefs {
+  email: boolean;
+  push: boolean;
+  types?: Partial<Record<NotificationCategory, boolean>>;
+  [key: string]: unknown;
+}
+
 export interface UserSettings {
   theme: string;
   onboardingCompleted: boolean;
-  notificationPrefs: { email: boolean; push: boolean };
+  notificationPrefs: NotificationPrefs;
   ritualLastDone: string | null;
   identityClass: string | null;
   defaultReminderSettings: { repeat: string; channel: string; deliveryType: string };
   autoStreakFreeze: boolean;
+}
+
+export function isNotificationCategoryEnabled(
+  prefs: NotificationPrefs | null | undefined,
+  type: string
+): boolean {
+  const types = prefs?.types;
+  if (!types) return true;
+  if (type in types && types[type as NotificationCategory] === false) {
+    return false;
+  }
+  return true;
 }
 
 interface UserSettingsContextType {
@@ -25,7 +53,19 @@ interface UserSettingsContextType {
 const defaultSettings: UserSettings = {
   theme: "system",
   onboardingCompleted: false,
-  notificationPrefs: { email: true, push: false },
+  notificationPrefs: {
+    email: true,
+    push: false,
+    types: {
+      reminder: true,
+      alarm: true,
+      streak: true,
+      levelup: true,
+      achievement: true,
+      curfew: true,
+      circadian: true,
+    },
+  },
   ritualLastDone: null,
   identityClass: null,
   defaultReminderSettings: { repeat: "Daily", channel: "in_app", deliveryType: "notification" },
@@ -77,7 +117,14 @@ export function UserSettingsProvider({
           theme: data.theme || "system",
           // Use DB value OR localStorage fallback — if either says "completed", trust it
           onboardingCompleted: data.onboarding_completed || localOnboarded,
-          notificationPrefs: (data.notification_prefs as UserSettings["notificationPrefs"]) || defaultSettings.notificationPrefs,
+          notificationPrefs: {
+            ...defaultSettings.notificationPrefs,
+            ...((data.notification_prefs as NotificationPrefs) || {}),
+            types: {
+              ...defaultSettings.notificationPrefs.types,
+              ...(((data.notification_prefs as NotificationPrefs)?.types) || {}),
+            },
+          },
           ritualLastDone: data.ritual_last_done,
           identityClass: null,
           defaultReminderSettings: (data.default_reminder_settings as UserSettings["defaultReminderSettings"]) || defaultSettings.defaultReminderSettings,
@@ -121,12 +168,27 @@ export function UserSettingsProvider({
 
   const updateSettings = useCallback(async (updates: Partial<UserSettings>) => {
     const previousSettings = settings;
-    setSettings((prev) => (prev ? { ...prev, ...updates } : null));
+    const baseSettings = settings || defaultSettings;
+    const mergedNotificationPrefs = updates.notificationPrefs
+      ? {
+          ...baseSettings.notificationPrefs,
+          ...updates.notificationPrefs,
+          types: {
+            ...defaultSettings.notificationPrefs.types,
+            ...(baseSettings.notificationPrefs?.types || {}),
+            ...(updates.notificationPrefs.types || {}),
+          },
+        }
+      : undefined;
+    const nextUpdates: Partial<UserSettings> = mergedNotificationPrefs
+      ? { ...updates, notificationPrefs: mergedNotificationPrefs }
+      : updates;
+
+    setSettings((prev) => (prev ? { ...prev, ...nextUpdates } : null));
 
     if (isGuestUser) {
       try {
-        const current = settings || defaultSettings;
-        const updated = { ...current, ...updates };
+        const updated = { ...baseSettings, ...nextUpdates };
         localStorage.setItem(`pps_settings_${userEmail || "guest"}`, JSON.stringify(updated));
       } catch (e) {
         console.error("Failed to save guest settings:", e);
@@ -135,21 +197,21 @@ export function UserSettingsProvider({
     }
 
     const payload: Record<string, unknown> = {};
-    if (updates.theme !== undefined) payload.theme = updates.theme;
-    if (updates.onboardingCompleted !== undefined) payload.onboarding_completed = updates.onboardingCompleted;
-    if (updates.notificationPrefs !== undefined) payload.notification_prefs = updates.notificationPrefs;
-    if (updates.ritualLastDone !== undefined) payload.ritual_last_done = updates.ritualLastDone;
-    if (updates.defaultReminderSettings !== undefined) payload.default_reminder_settings = updates.defaultReminderSettings;
-    if (updates.autoStreakFreeze !== undefined) payload.auto_streak_freeze = updates.autoStreakFreeze;
+    if (nextUpdates.theme !== undefined) payload.theme = nextUpdates.theme;
+    if (nextUpdates.onboardingCompleted !== undefined) payload.onboarding_completed = nextUpdates.onboardingCompleted;
+    if (nextUpdates.notificationPrefs !== undefined) payload.notification_prefs = nextUpdates.notificationPrefs;
+    if (nextUpdates.ritualLastDone !== undefined) payload.ritual_last_done = nextUpdates.ritualLastDone;
+    if (nextUpdates.defaultReminderSettings !== undefined) payload.default_reminder_settings = nextUpdates.defaultReminderSettings;
+    if (nextUpdates.autoStreakFreeze !== undefined) payload.auto_streak_freeze = nextUpdates.autoStreakFreeze;
 
     try {
       const { error } = await supabase.from("user_settings").upsert({ user_id: userId, ...payload }, { onConflict: "user_id" });
       if (error) throw error;
     } catch (err) {
       console.warn("User settings database sync notice:", err);
-      if (updates.onboardingCompleted !== undefined) {
+      if (nextUpdates.onboardingCompleted !== undefined) {
         // P0 Resilience: NEVER revert onboardingCompleted state locally so users are not trapped in onboarding loops
-        setSettings((prev) => (prev ? { ...prev, onboardingCompleted: updates.onboardingCompleted! } : null));
+        setSettings((prev) => (prev ? { ...prev, onboardingCompleted: nextUpdates.onboardingCompleted! } : null));
       } else {
         setSettings(previousSettings);
         toast.error("Failed to sync settings with database. Reverting.");
@@ -190,4 +252,8 @@ export function useUserSettings() {
   const ctx = useContext(UserSettingsContext);
   if (!ctx) throw new Error("useUserSettings must be used within UserSettingsProvider");
   return ctx;
+}
+
+export function useOptionalUserSettings() {
+  return useContext(UserSettingsContext);
 }

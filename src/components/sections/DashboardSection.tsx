@@ -321,6 +321,60 @@ export const DashboardSection = ({ onNavigate, userEmail, suppressNudge }: Dashb
 
   const [plannerFilter, setPlannerFilter] = useState<"all" | "critical" | "high" | "medium" | "upcoming">("all");
   const [priorityShowAll, setPriorityShowAll] = useState(false);
+  const [highlightedHabitId, setHighlightedHabitId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const readHabitParam = () => {
+      try {
+        const searchParams = new URLSearchParams(window.location.search);
+        const direct = searchParams.get("habitId");
+        if (direct) return direct;
+        const hash = window.location.hash || "";
+        const qIdx = hash.indexOf("?");
+        if (qIdx !== -1) {
+          return new URLSearchParams(hash.slice(qIdx)).get("habitId");
+        }
+      } catch {}
+      return null;
+    };
+
+    let clearTimer: ReturnType<typeof setTimeout> | undefined;
+    let scrollTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const focusHabit = (habitId: string | null) => {
+      if (!habitId) return;
+      setPriorityShowAll(true);
+      setHighlightedHabitId(habitId);
+      if (scrollTimer) clearTimeout(scrollTimer);
+      if (clearTimer) clearTimeout(clearTimer);
+      scrollTimer = setTimeout(() => {
+        const el = document.querySelector(`[data-habit-id="${CSS?.escape ? CSS.escape(habitId) : habitId}"]`);
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 160);
+      clearTimer = setTimeout(() => {
+        setHighlightedHabitId((prev) => (prev === habitId ? null : prev));
+      }, 4500);
+    };
+
+    focusHabit(readHabitParam());
+
+    const onUrlChange = () => focusHabit(readHabitParam());
+    const onNotifTap = (e: Event) => {
+      const detail = (e as CustomEvent<{ habitId?: string }>)?.detail;
+      if (detail?.habitId) focusHabit(detail.habitId);
+    };
+
+    window.addEventListener("hashchange", onUrlChange);
+    window.addEventListener("popstate", onUrlChange);
+    window.addEventListener("pps_notification_tap", onNotifTap);
+    return () => {
+      if (scrollTimer) clearTimeout(scrollTimer);
+      if (clearTimer) clearTimeout(clearTimer);
+      window.removeEventListener("hashchange", onUrlChange);
+      window.removeEventListener("popstate", onUrlChange);
+      window.removeEventListener("pps_notification_tap", onNotifTap);
+    };
+  }, []);
 
   // Command Hub & Ecosystem collapsible state (collapsed by default; open on demand)
   const [commandHubOpen, setCommandHubOpen] = useState(() => {
@@ -991,11 +1045,16 @@ export const DashboardSection = ({ onNavigate, userEmail, suppressNudge }: Dashb
       return (
         <motion.div
           key={habit.id}
+          data-habit-id={habit.id}
           variants={slideRight}
           custom={index}
           initial="hidden"
           animate="visible"
-          className={`flex items-center justify-between px-3 py-1.5 bg-card/95 dark:bg-card/70 backdrop-blur-md border rounded-xl mb-1 text-xs cursor-default hover:bg-accent/[0.08] transition-all duration-150 shadow-2xs ${focusTimer.isRunning && (focusTimer.linkedHabitId === habit.id || focusTimer.activeTaskName === habit.name)
+          className={`flex items-center justify-between px-3 py-1.5 bg-card/95 dark:bg-card/70 backdrop-blur-md border rounded-xl mb-1 text-xs cursor-default hover:bg-accent/[0.08] transition-all duration-150 shadow-2xs ${
+            highlightedHabitId === habit.id
+              ? "ring-2 ring-primary ring-offset-2 ring-offset-background border-primary"
+              : ""
+          } ${focusTimer.isRunning && (focusTimer.linkedHabitId === habit.id || focusTimer.activeTaskName === habit.name)
               ? "border-emerald-500/60 bg-emerald-500/10 shadow-sm shadow-emerald-500/15"
               : isCompletedToday
                 ? "border-border/60 opacity-60"
@@ -1187,13 +1246,18 @@ export const DashboardSection = ({ onNavigate, userEmail, suppressNudge }: Dashb
     return (
       <motion.div
         key={habit.id}
+        data-habit-id={habit.id}
         variants={slideRight}
         custom={index}
         initial="hidden"
         animate="visible"
         whileHover={{ x: 4 }}
         transition={{ duration: 0.15 }}
-        className={`flex items-center justify-between px-3.5 py-2.5 bg-card/95 dark:bg-card/70 backdrop-blur-md border rounded-xl mb-1.5 text-[13.5px] cursor-default hover:bg-accent/[0.08] transition-all duration-150 shadow-2xs hover:shadow-xs ${focusTimer.isRunning && (focusTimer.linkedHabitId === habit.id || focusTimer.activeTaskName === habit.name)
+        className={`flex items-center justify-between px-3.5 py-2.5 bg-card/95 dark:bg-card/70 backdrop-blur-md border rounded-xl mb-1.5 text-[13.5px] cursor-default hover:bg-accent/[0.08] transition-all duration-150 shadow-2xs hover:shadow-xs ${
+            highlightedHabitId === habit.id
+              ? "ring-2 ring-primary ring-offset-2 ring-offset-background border-primary"
+              : ""
+          } ${focusTimer.isRunning && (focusTimer.linkedHabitId === habit.id || focusTimer.activeTaskName === habit.name)
             ? "border-emerald-500/60 bg-emerald-500/10 shadow-sm shadow-emerald-500/15 ring-1 ring-emerald-500/30"
             : isCompletedToday
               ? "border-border/60 hover:border-primary/20"

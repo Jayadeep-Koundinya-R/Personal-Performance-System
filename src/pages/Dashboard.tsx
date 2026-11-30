@@ -16,10 +16,16 @@ import { useAuth, User, TRIAL_DURATION_DAYS } from "@/hooks/use-auth";
 import { useHabits } from "@/hooks/use-habits";
 import { useTheme } from "@/hooks/use-theme";
 import { useNotifications } from "@/hooks/use-notifications";
+import { useOptionalReminders } from "@/hooks/use-reminders";
 import { useProfile } from "@/hooks/use-profile";
 import { useUserSettings } from "@/hooks/use-user-settings";
 import { useSubscription } from "@/hooks/use-subscription";
 import { useReminderScheduler } from "@/hooks/use-reminder-scheduler";
+import {
+  cancelNativeNotification,
+  getDeterministicNotificationId,
+  scheduleNativeLocalNotification,
+} from "@/lib/native-notifications";
 import { DashboardProviders } from "@/providers/AppProviders";
 import RitualOverlay from "@/components/RitualOverlay";
 import { Navigate, Link, useLocation, useNavigate } from "react-router-dom";
@@ -30,7 +36,6 @@ import {
   LayoutDashboard, Sliders, Calendar, Target, Users, BarChart3, Award, BookOpen, FileText, Settings,
   Clock, Check, Moon, Sun, Zap, GraduationCap, Route, TrendingUp, AlarmClock, Crown
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { HABIT_TEMPLATES } from "@/lib/habitTemplates";
 import { FEATURE_FLAGS } from "@/config/features";
@@ -247,6 +252,8 @@ function DashboardInner({ user }: { user: User }) {
   const { calculateLevel, calculateTotalXP, habits, loading: habitsLoading, getTodayStr, isHabitDueToday, addHabit, toggleCompletion } = useHabits();
   const { theme, toggleTheme } = useTheme();
   const { notifications, activeBannerAlert, unreadCount, markAsRead, markAllRead, clearAll, dismissNotification } = useNotifications();
+  const remindersCtx = useOptionalReminders();
+  const reminders = remindersCtx?.reminders ?? [];
   const [triageState, setTriageState] = useState<TriageState>(() => loadTriageState());
 
   useEffect(() => {
@@ -437,62 +444,65 @@ function DashboardInner({ user }: { user: User }) {
 
   const activeAlarm = notifications?.find((n) => n.type === "alarm" && !n.read);
 
-  const handleCompleteAlarm = async (alarm: any) => {
-    const match = alarm.message.match(/"([^"]+)"/);
+  const resolveLinkedHabitFromAlarm = (alarm: any) => {
+    const payloadHabitId = alarm?.actionPayload?.habitId;
+    if (payloadHabitId) {
+      const byId = habits.find((h) => h.id === payloadHabitId);
+      if (byId) return byId;
+    }
+    const match = typeof alarm?.message === "string" ? alarm.message.match(/"([^"]+)"/) : null;
     const habitName = match ? match[1] : null;
-    const linkedHabit = habits.find((h) => h.name === habitName);
-    if (linkedHabit) {
+    return habitName ? habits.find((h) => h.name === habitName) : undefined;
+  };
+
+  const handleCompleteAlarm = async (alarm: any) => {
+    const todayStr = getTodayStr();
+    const linkedHabit = resolveLinkedHabitFromAlarm(alarm);
+    if (linkedHabit && !linkedHabit.completedDates.includes(todayStr)) {
       await toggleCompletion(linkedHabit.id);
       toast.success(`Completed "${linkedHabit.name}"!`);
+    }
+    if (linkedHabit?.id) {
+      cancelNativeNotification(getDeterministicNotificationId(`habit_${linkedHabit.id}_start_${todayStr}`)).catch(() => {});
+      cancelNativeNotification(getDeterministicNotificationId(`habit_${linkedHabit.id}_end_${todayStr}`)).catch(() => {});
+    }
+    const payloadReminderId = alarm?.actionPayload?.reminderId;
+    if (payloadReminderId) {
+      cancelNativeNotification(getDeterministicNotificationId(`reminder_${payloadReminderId}_${todayStr}`)).catch(() => {});
+      cancelNativeNotification(getDeterministicNotificationId(`reminder_${payloadReminderId}_snooze`)).catch(() => {});
+      remindersCtx?.markReminderTriggered?.(payloadReminderId).catch(() => {});
     }
     await markAsRead(alarm.id);
   };
 
   const handleSnoozeAlarm = async (alarm: any) => {
-    if (user.isGuest || user.id === "guest_local") {
-      toast.success("Snoozed alarm for 10 minutes.");
-      await markAsRead(alarm.id);
-      return;
-    }
-
-    const match = alarm.message.match(/"([^"]+)"/);
-    const habitName = match ? match[1] : null;
-    const linkedHabit = habits.find((h) => h.name === habitName);
+    const linkedHabit = resolveLinkedHabitFromAlarm(alarm);
+    const payloadReminderId = alarm?.actionPayload?.reminderId;
+    const matchedReminder = reminders.find(
+      (r) =>
+        (payloadReminderId && r.id === payloadReminderId) ||
+        (linkedHabit?.id && r.habitId === linkedHabit.id) ||
+        (r.label && typeof alarm?.message === "string" && alarm.message.includes(r.label))
+    );
 
     try {
-      const { data: reminderData } = await supabase
-        .from("reminders")
-        .select("id")
-        .eq("habit_id", linkedHabit?.id || null)
-        .eq("user_id", user.id!)
-        .maybeSingle();
-
-      if (reminderData) {
-        const snoozeUntil = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-        await supabase
-          .from("reminders")
-          .update({ snoozed_until: snoozeUntil })
-          .eq("id", reminderData.id);
-        toast.success("Snoozed alarm for 10 minutes.");
+      if (matchedReminder && remindersCtx?.snoozeReminder) {
+        await remindersCtx.snoozeReminder(matchedReminder.id, 10);
       } else {
-        const { data: genericReminders } = await supabase
-          .from("reminders")
-          .select("id, label")
-          .eq("user_id", user.id!);
-
-        const matchedGeneric = genericReminders?.find((r) => alarm.message.includes(r.label));
-        if (matchedGeneric) {
-          const snoozeUntil = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-          await supabase
-            .from("reminders")
-            .update({ snoozed_until: snoozeUntil })
-            .eq("id", matchedGeneric.id);
-          toast.success("Snoozed alarm for 10 minutes.");
-        }
+        await scheduleNativeLocalNotification({
+          idKey: `alarm_fallback_${alarm.id}_snooze`,
+          title: "Alarm (Snoozed)",
+          body: alarm.message || alarm.title || "Time to complete your habit!",
+          scheduleAt: new Date(Date.now() + 10 * 60_000),
+          extra: {
+            type: "alarm",
+            habitId: linkedHabit?.id,
+            reminderId: payloadReminderId,
+          },
+        });
       }
-    } catch {
-      toast.success("Snoozed alarm for 10 minutes.");
-    }
+    } catch {}
+    toast.success("Snoozed alarm for 10 minutes.");
     await markAsRead(alarm.id);
   };
 
@@ -649,6 +659,38 @@ function DashboardInner({ user }: { user: User }) {
       navigate(section === "dashboard" ? "/dashboard" : `/dashboard?section=${section}`, { replace: true });
     }
   }, [navigate]);
+
+  const routeNotificationPayload = useCallback(
+    (payload?: { type?: string; habitId?: string; reminderId?: string; section?: string }) => {
+      if (!payload) return;
+      if (payload.type === "FOCUS_COMPLETE") {
+        navigateToSection("tracker");
+        return;
+      }
+      if (payload.habitId) {
+        setActiveSection("dashboard");
+        navigate(`/dashboard?habitId=${encodeURIComponent(payload.habitId)}`, { replace: true });
+        return;
+      }
+      if (payload.reminderId || payload.type === "reminder" || payload.type === "alarm") {
+        navigateToSection("reminders");
+        return;
+      }
+      if (payload.section) {
+        navigateToSection(payload.section);
+      }
+    },
+    [navigateToSection, navigate]
+  );
+
+  useEffect(() => {
+    const handleTap = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      routeNotificationPayload(detail);
+    };
+    window.addEventListener("pps_notification_tap", handleTap);
+    return () => window.removeEventListener("pps_notification_tap", handleTap);
+  }, [routeNotificationPayload]);
 
   const renderSection = () => {
     const LoadingFallback = () => (
@@ -858,6 +900,10 @@ function DashboardInner({ user }: { user: User }) {
                     onNavigateReminders={() => {
                       setNotifOpen(false);
                       setActiveSection("reminders");
+                    }}
+                    onSelectNotification={(n) => {
+                      setNotifOpen(false);
+                      routeNotificationPayload({ ...n.actionPayload, type: n.type });
                     }}
                     maxListHeight="max-h-72"
                   />
@@ -1115,6 +1161,10 @@ function DashboardInner({ user }: { user: User }) {
                         onNavigateReminders={() => {
                           setNotifOpen(false);
                           setActiveSection("reminders");
+                        }}
+                        onSelectNotification={(n) => {
+                          setNotifOpen(false);
+                          routeNotificationPayload({ ...n.actionPayload, type: n.type });
                         }}
                         maxListHeight="max-h-80"
                       />

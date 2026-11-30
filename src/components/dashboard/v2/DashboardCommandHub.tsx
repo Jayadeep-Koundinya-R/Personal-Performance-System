@@ -28,7 +28,7 @@ import { LevelWidget } from "@/components/dashboard/LevelWidget";
 import { LiveSquadMeetingCard } from "@/components/dashboard/LiveSquadMeetingCard";
 import { MotivationalQuoteWidget } from "@/components/dashboard/MotivationalQuoteWidget";
 import { StickyNotesWidget } from "@/components/dashboard/StickyNotesWidget";
-import { Reminder } from "@/hooks/use-reminders";
+import { Reminder, useOptionalReminders } from "@/hooks/use-reminders";
 import { toast } from "sonner";
 import { isMicroCompleted } from "@/lib/dashboard/microHabits";
 import { FEATURE_FLAGS } from "@/config/features";
@@ -99,20 +99,26 @@ export const DashboardCommandHub: React.FC<DashboardCommandHubProps> = ({
       return next;
     });
   };
+  const remindersCtx = useOptionalReminders();
   const [snoozedTimes, setSnoozedTimes] = useState<Record<string, string>>({});
 
   const handleSnoozeReminder = (reminder: Reminder, offsetMinutes: number) => {
-    const [hh, mm] = (snoozedTimes[reminder.id] || reminder.time || "09:00").split(":").map(Number);
-    const total = ((hh || 0) * 60 + (mm || 0) + offsetMinutes) % 1440;
-    const nextHH = String(Math.floor(total / 60)).padStart(2, "0");
-    const nextMM = String(total % 60).padStart(2, "0");
+    const targetDate = new Date(Date.now() + offsetMinutes * 60_000);
+    const nextHH = String(targetDate.getHours()).padStart(2, "0");
+    const nextMM = String(targetDate.getMinutes()).padStart(2, "0");
     const nextTime = `${nextHH}:${nextMM}`;
     setSnoozedTimes((prev) => ({ ...prev, [reminder.id]: nextTime }));
-    setTimeout(() => {
-      toast.info(`Reminder: "${reminder.label}"`, {
-        description: `Snoozed alert (${formatTime12(nextTime)}) is now due.`,
-      });
-    }, offsetMinutes * 60 * 1000);
+
+    if (remindersCtx?.snoozeReminder) {
+      remindersCtx.snoozeReminder(reminder.id, offsetMinutes).catch(() => {});
+    } else {
+      setTimeout(() => {
+        toast.info(`Reminder: "${reminder.label}"`, {
+          description: `Snoozed alert (${formatTime12(nextTime)}) is now due.`,
+        });
+      }, offsetMinutes * 60 * 1000);
+    }
+
     toast.success(`Snoozed "${reminder.label}" to ${formatTime12(nextTime)}`);
   };
 
@@ -555,7 +561,16 @@ export const DashboardCommandHub: React.FC<DashboardCommandHubProps> = ({
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {activeReminders.slice(0, 3).map((r) => (
+                    {activeReminders.slice(0, 3).map((r) => {
+                      const persistedSnoozeTime =
+                        r.snoozedUntil && Date.parse(r.snoozedUntil) > Date.now()
+                          ? `${String(new Date(r.snoozedUntil).getHours()).padStart(2, "0")}:${String(
+                              new Date(r.snoozedUntil).getMinutes()
+                            ).padStart(2, "0")}`
+                          : null;
+                      const displayTime = snoozedTimes[r.id] || persistedSnoozeTime || r.time;
+                      const isSnoozed = Boolean(snoozedTimes[r.id] || persistedSnoozeTime);
+                      return (
                       <div
                         key={r.id}
                         className="flex flex-col gap-1 p-2.5 bg-surface/60 border border-border/70 rounded-xl text-xs"
@@ -563,8 +578,8 @@ export const DashboardCommandHub: React.FC<DashboardCommandHubProps> = ({
                         <div className="flex items-center justify-between">
                           <span className="font-semibold text-foreground truncate pr-2">{r.label}</span>
                           <span className="text-[11px] font-mono text-secondary font-bold flex-shrink-0">
-                            {formatTime12(snoozedTimes[r.id] || r.time)}
-                            {snoozedTimes[r.id] ? " (snoozed)" : ""}
+                            {formatTime12(displayTime)}
+                            {isSnoozed ? " (snoozed)" : ""}
                           </span>
                         </div>
                         <div className="flex items-center justify-between text-[10px] pt-1 border-t border-border/40 text-muted-foreground font-mono">
@@ -589,7 +604,8 @@ export const DashboardCommandHub: React.FC<DashboardCommandHubProps> = ({
                           </div>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>

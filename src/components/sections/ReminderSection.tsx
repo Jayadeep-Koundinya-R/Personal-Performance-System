@@ -67,7 +67,7 @@ function playAlarmPreviewSound() {
 }
 
 const ReminderSection = () => {
-  const { reminders, addReminder, toggleReminder, removeReminder, loading } = useReminders();
+  const { reminders, addReminder, toggleReminder, removeReminder, snoozeReminder: snoozeReminderById, loading } = useReminders();
   const { habits } = useHabits();
   const { settings } = useUserSettings();
 
@@ -116,14 +116,16 @@ const ReminderSection = () => {
     else toast.success(`Added ${preset.label}!`);
   };
 
-  // 1-Click Snooze Action
-  const snoozeReminder = (reminderLabel: string, mins: number) => {
-    const now = new Date();
-    now.setMinutes(now.getMinutes() + mins);
-    const newTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-    
-    addReminder(`[Snoozed +${mins}m] ${reminderLabel}`, newTime, "One-time", null, "in_app", "alarm");
-    toast.success(`Snoozed for ${mins} minutes! New alert set for ${newTime}`);
+  // 1-Click Persistent Snooze Action
+  const handleSnoozeReminder = async (reminder: { id: string; label: string }, mins: number) => {
+    const err = await snoozeReminderById(reminder.id, mins);
+    if (err) {
+      toast.error(err);
+      return;
+    }
+    const target = new Date(Date.now() + mins * 60_000);
+    const formatted = target.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    toast.success(`Snoozed "${reminder.label}" until ${formatted}`);
   };
 
   // Helper format time
@@ -403,6 +405,12 @@ const ReminderSection = () => {
                             <Link2 className="w-2.5 h-2.5" /> {linkedHabit.name}
                           </span>
                         )}
+                        {r.snoozedUntil && Date.parse(r.snoozedUntil) > Date.now() && (
+                          <span className="text-[10px] font-mono font-bold bg-amber-500/15 text-amber-500 border border-amber-500/30 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                            <Clock className="w-2.5 h-2.5" /> Snoozed until{" "}
+                            {new Date(r.snoozedUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-2 text-xs font-mono font-extrabold text-muted-foreground mt-0.5">
@@ -421,7 +429,7 @@ const ReminderSection = () => {
                   <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-center">
                     {/* Snooze Buttons */}
                     <Button
-                      onClick={() => snoozeReminder(r.label, 15)}
+                      onClick={() => handleSnoozeReminder(r, 15)}
                       variant="outline"
                       size="sm"
                       className="text-[10.5px] font-mono font-extrabold bg-surface border border-border/80 text-foreground hover:border-primary/40 px-2.5 py-1 rounded-xl transition-all cursor-pointer"
@@ -431,7 +439,7 @@ const ReminderSection = () => {
                     </Button>
 
                     <Button
-                      onClick={() => snoozeReminder(r.label, 60)}
+                      onClick={() => handleSnoozeReminder(r, 60)}
                       variant="outline"
                       size="sm"
                       className="text-[10.5px] font-mono font-extrabold bg-surface border border-border/80 text-foreground hover:border-primary/40 px-2.5 py-1 rounded-xl transition-all cursor-pointer"

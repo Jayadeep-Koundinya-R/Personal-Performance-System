@@ -9,6 +9,7 @@ export interface Notification {
   message: string;
   time: string;
   read: boolean;
+  actionPayload?: { habitName?: string; habitId?: string; reminderId?: string; section?: string };
 }
 
 interface NotificationDropdownProps {
@@ -21,6 +22,7 @@ interface NotificationDropdownProps {
   onMarkRead: (id: string) => void;
   onDismiss: (id: string) => void;
   onNavigateReminders: () => void;
+  onSelectNotification?: (n: Notification) => void;
   /** max height of the scrollable list area */
   maxListHeight?: string;
 }
@@ -57,6 +59,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
   onMarkRead,
   onDismiss,
   onNavigateReminders,
+  onSelectNotification,
   maxListHeight = "max-h-80",
 }) => {
   const filtered = notifications.filter((n) => notifFilter === "unread" ? !n.read : true);
@@ -125,7 +128,11 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.02 }}
-              onClick={(e) => { e.stopPropagation(); onMarkRead(n.id); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onMarkRead(n.id);
+                onSelectNotification?.(n);
+              }}
               className={`p-3 rounded-2xl border transition-all cursor-pointer relative group flex items-start gap-3 ${
                 !n.read
                   ? "bg-gradient-to-r from-primary/10 via-card to-card border-primary/40 shadow-xs"

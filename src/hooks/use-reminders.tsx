@@ -1,5 +1,11 @@
 import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  cancelNativeNotification,
+  getDeterministicNotificationId,
+  scheduleNativeLocalNotification,
+} from "@/lib/native-notifications";
+import { getTodayStr } from "@/lib/dashboard/recommendations";
 import { toast } from "sonner";
 
 export interface Reminder {
@@ -11,6 +17,9 @@ export interface Reminder {
   habitId?: string | null;
   channel?: string;
   deliveryType?: string;
+  snoozedUntil?: string | null;
+  lastTriggeredAt?: string | null;
+  createdAt?: string | null;
 }
 
 interface RemindersContextType {
@@ -26,6 +35,8 @@ interface RemindersContextType {
   ) => Promise<string | null>;
   toggleReminder: (id: string) => Promise<void>;
   removeReminder: (id: string) => Promise<void>;
+  snoozeReminder: (id: string, minutes: number) => Promise<string | null>;
+  markReminderTriggered: (id: string, timestampIso?: string) => Promise<void>;
   refresh: () => Promise<void>;
 }
 
@@ -62,7 +73,16 @@ function mapReminder(r: Record<string, unknown>): Reminder {
     habitId: (r.habit_id as string) || null,
     channel: (r.channel as string) || "in_app",
     deliveryType: (r.delivery_type as string) || "alarm",
+    snoozedUntil: (r.snoozed_until as string) || null,
+    lastTriggeredAt: (r.last_triggered_at as string) || null,
+    createdAt: (r.created_at as string) || null,
   };
+}
+
+function cancelReminderNativeAlerts(id: string) {
+  const todayStr = getTodayStr();
+  cancelNativeNotification(getDeterministicNotificationId(`reminder_${id}_${todayStr}`)).catch(() => {});
+  cancelNativeNotification(getDeterministicNotificationId(`reminder_${id}_snooze`)).catch(() => {});
 }
 
 export function RemindersProvider({
@@ -99,6 +119,9 @@ export function RemindersProvider({
             habitId: r.habitId || null,
             channel: r.channel || "in_app",
             deliveryType: r.deliveryType || "alarm",
+            snoozedUntil: r.snoozedUntil || null,
+            lastTriggeredAt: r.lastTriggeredAt || null,
+            createdAt: r.createdAt || null,
           }))
         );
       } catch {
@@ -176,6 +199,7 @@ export function RemindersProvider({
     const cleanTime = normalizeTime(time);
     const cleanHabitId = habitId && isValidUUID(habitId) ? habitId : null;
 
+    const nowIso = new Date().toISOString();
     const newReminderItem: Reminder = {
       id: `rem_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       label: trimmedLabel,
@@ -185,6 +209,9 @@ export function RemindersProvider({
       habitId: cleanHabitId,
       channel: channel || "in_app",
       deliveryType: deliveryType || "alarm",
+      snoozedUntil: null,
+      lastTriggeredAt: null,
+      createdAt: nowIso,
     };
 
     // Always update local cache & state optimistically
@@ -242,6 +269,10 @@ export function RemindersProvider({
       localStorage.setItem(GUEST_KEY(storageScope), JSON.stringify(updatedList));
     } catch {}
 
+    if (!nextEnabled) {
+      cancelReminderNativeAlerts(id);
+    }
+
     if (isGuestUser || !isValidUUID(id)) {
       return;
     }
@@ -264,6 +295,8 @@ export function RemindersProvider({
       localStorage.setItem(GUEST_KEY(storageScope), JSON.stringify(updatedList));
     } catch {}
 
+    cancelReminderNativeAlerts(id);
+
     if (isGuestUser || !isValidUUID(id)) {
       return;
     }
@@ -278,8 +311,106 @@ export function RemindersProvider({
     }
   }, [reminders, storageScope, isGuestUser]);
 
+  const snoozeReminder = useCallback(
+    async (id: string, minutes: number): Promise<string | null> => {
+      const target = reminders.find((r) => r.id === id);
+      if (!target) return "Reminder not found.";
+
+      const safeMins = Math.max(1, Math.min(24 * 60, Math.round(minutes)));
+      const targetDate = new Date(Date.now() + safeMins * 60_000);
+      const snoozedUntil = targetDate.toISOString();
+
+      const updatedList = reminders.map((r) =>
+        r.id === id ? { ...r, snoozedUntil, enabled: true } : r
+      );
+      setReminders(updatedList);
+      try {
+        localStorage.setItem(GUEST_KEY(storageScope), JSON.stringify(updatedList));
+      } catch {}
+
+      const todayStr = getTodayStr();
+      const baseNotifId = getDeterministicNotificationId(`reminder_${id}_${todayStr}`);
+      const snoozeNotifId = getDeterministicNotificationId(`reminder_${id}_snooze`);
+      cancelNativeNotification(baseNotifId).catch(() => {});
+      scheduleNativeLocalNotification({
+        id: snoozeNotifId,
+        title: target.deliveryType === "alarm" ? "Habit Alarm (Snoozed)" : "Reminder (Snoozed)",
+        body: target.label,
+        scheduleAt: targetDate,
+        extra: {
+          reminderId: id,
+          habitId: target.habitId || undefined,
+          type: target.deliveryType === "alarm" ? "alarm" : "reminder",
+        },
+      }).catch(() => {});
+
+      if (isGuestUser || !isValidUUID(id)) {
+        return null;
+      }
+
+      try {
+        const { error } = await supabase
+          .from("reminders")
+          .update({ snoozed_until: snoozedUntil, enabled: true })
+          .eq("id", id);
+        if (error) {
+          console.warn("Supabase reminder snooze notice:", error.message);
+        }
+      } catch (err) {
+        console.error("Failed to persist snoozed_until:", err);
+      }
+      return null;
+    },
+    [reminders, storageScope, isGuestUser]
+  );
+
+  const markReminderTriggered = useCallback(
+    async (id: string, timestampIso?: string) => {
+      const triggeredIso = timestampIso || new Date().toISOString();
+      let didChange = false;
+      setReminders((prev) => {
+        const next = prev.map((r) => {
+          if (r.id !== id) return r;
+          didChange = true;
+          return { ...r, lastTriggeredAt: triggeredIso, snoozedUntil: null };
+        });
+        if (didChange) {
+          try {
+            localStorage.setItem(GUEST_KEY(storageScope), JSON.stringify(next));
+          } catch {}
+        }
+        return next;
+      });
+
+      if (isGuestUser || !isValidUUID(id)) {
+        return;
+      }
+
+      try {
+        await supabase
+          .from("reminders")
+          .update({ last_triggered_at: triggeredIso, snoozed_until: null })
+          .eq("id", id);
+      } catch (err) {
+        console.warn("Failed to persist last_triggered_at:", err);
+      }
+    },
+    [storageScope, isGuestUser]
+  );
+
   return (
-    <RemindersContext.Provider value={{ reminders, loading, addReminder, toggleReminder, removeReminder, refresh }}>
+    <RemindersContext.Provider
+      value={{
+        reminders,
+        loading,
+        addReminder,
+        toggleReminder,
+        removeReminder,
+        snoozeReminder,
+        markReminderTriggered,
+        refresh,
+      }}
+    >
       {children}
     </RemindersContext.Provider>
   );
@@ -289,4 +420,8 @@ export function useReminders() {
   const ctx = useContext(RemindersContext);
   if (!ctx) throw new Error("useReminders must be used within RemindersProvider");
   return ctx;
+}
+
+export function useOptionalReminders() {
+  return useContext(RemindersContext);
 }

@@ -20,9 +20,15 @@ import { ambientSound } from "@/lib/ambient-sound";
 import { toast } from "sonner";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { canFireGlobalShortcut } from "@/lib/utils/keyboard";
-import { scheduleNativeLocalNotification, cancelNativeNotification } from "@/lib/native-notifications";
+import {
+  scheduleNativeLocalNotification,
+  cancelNativeNotification,
+  getDeterministicNotificationId,
+} from "@/lib/native-notifications";
 
-const FOCUS_TIMER_NOTIFICATION_ID = 9001;
+export function getFocusTimerNotificationId(habitId: string | null, sessionSeed: string): number {
+  return getDeterministicNotificationId(`focus_timer_${habitId || "standalone"}_${sessionSeed}`);
+}
 
 export type TimerMode = "pomodoro" | "shortBreak" | "longBreak" | "custom";
 
@@ -253,6 +259,41 @@ export function FocusTimerProvider({
     remainingSecRef.current = remainingSec;
   }, [remainingSec]);
 
+  const activeNotificationIdRef = useRef<number | null>(null);
+  const sessionSeqRef = useRef<number>(0);
+
+  const cancelActiveFocusNotification = useCallback(() => {
+    if (activeNotificationIdRef.current !== null) {
+      const idToCancel = activeNotificationIdRef.current;
+      activeNotificationIdRef.current = null;
+      cancelNativeNotification(idToCancel).catch(() => {});
+    }
+  }, []);
+
+  const scheduleFocusNativeAlarm = useCallback(
+    (params: {
+      habitId: string | null;
+      targetDate: Date;
+      title: string;
+      body: string;
+    }) => {
+      cancelActiveFocusNotification();
+      sessionSeqRef.current += 1;
+      const seed = `${Date.now()}_${sessionSeqRef.current}`;
+      const notifId = getFocusTimerNotificationId(params.habitId, seed);
+      activeNotificationIdRef.current = notifId;
+      scheduleNativeLocalNotification({
+        id: notifId,
+        title: params.title,
+        body: params.body,
+        scheduleAt: params.targetDate,
+        extra: { type: "FOCUS_COMPLETE", habitId: params.habitId, sessionSeed: seed },
+      }).catch(() => {});
+      return notifId;
+    },
+    [cancelActiveFocusNotification]
+  );
+
   // ── Cloud / Local State Synchronizer ──
   const syncSessionState = useCallback(
     async (payload: ActiveFocusSessionPayload) => {
@@ -348,7 +389,7 @@ export function FocusTimerProvider({
     } catch {}
 
     // Cancel pending background alarm if any
-    cancelNativeNotification(FOCUS_TIMER_NOTIFICATION_ID).catch(() => {});
+    cancelActiveFocusNotification();
 
     // ── Vayu Autonomous Real-Time Flow Notification ──
     if (typeof window !== "undefined") {
@@ -377,7 +418,7 @@ export function FocusTimerProvider({
       lastUpdated: new Date().toISOString(),
     };
     syncSessionState(endPayload);
-  }, [syncSessionState]);
+  }, [syncSessionState, cancelActiveFocusNotification]);
 
   // ── Apply Session Payload from Cloud / Cache ──
   const applySessionPayload = useCallback(
@@ -531,13 +572,12 @@ export function FocusTimerProvider({
     setShowFlowExtend(false);
 
     // Schedule native background alarm for mobile lock screen
-    scheduleNativeLocalNotification({
-      id: FOCUS_TIMER_NOTIFICATION_ID,
+    scheduleFocusNativeAlarm({
+      habitId: linkedHabitId,
+      targetDate,
       title: "Focus Session Finished!",
       body: `Great job on ${activeTaskName || "your focus session"}! Tap to log your streak and claim XP.`,
-      scheduleAt: targetDate,
-      extra: { type: "FOCUS_COMPLETE", habitId: linkedHabitId },
-    }).catch(() => {});
+    });
 
     const payload: ActiveFocusSessionPayload = {
       isRunning: true,
@@ -552,12 +592,12 @@ export function FocusTimerProvider({
       lastUpdated: new Date().toISOString(),
     };
     syncSessionState(payload);
-  }, [totalSec, timerMode, activeTaskName, linkedHabitId, customMinutes, syncSessionState]);
+  }, [totalSec, timerMode, activeTaskName, linkedHabitId, customMinutes, syncSessionState, scheduleFocusNativeAlarm]);
 
   const pauseTimer = useCallback(() => {
     setIsRunning(false);
     setTargetEndAt(null);
-    cancelNativeNotification(FOCUS_TIMER_NOTIFICATION_ID).catch(() => {});
+    cancelActiveFocusNotification();
 
     const payload: ActiveFocusSessionPayload = {
       isRunning: false,
@@ -572,7 +612,7 @@ export function FocusTimerProvider({
       lastUpdated: new Date().toISOString(),
     };
     syncSessionState(payload);
-  }, [totalSec, timerMode, activeTaskName, linkedHabitId, customMinutes, syncSessionState]);
+  }, [totalSec, timerMode, activeTaskName, linkedHabitId, customMinutes, syncSessionState, cancelActiveFocusNotification]);
 
   const toggleTimer = useCallback(() => {
     if (isRunning) {
@@ -586,7 +626,7 @@ export function FocusTimerProvider({
     setIsRunning(false);
     setTargetEndAt(null);
     setShowFlowExtend(false);
-    cancelNativeNotification(FOCUS_TIMER_NOTIFICATION_ID).catch(() => {});
+    cancelActiveFocusNotification();
 
     const mins = timerMode === "custom" ? customMinutes : TIMER_PRESETS[timerMode].minutes;
     const sec = mins * 60;
@@ -607,7 +647,7 @@ export function FocusTimerProvider({
     };
     syncSessionState(payload);
     toast.info("Timer Reset");
-  }, [timerMode, customMinutes, activeTaskName, linkedHabitId, syncSessionState]);
+  }, [timerMode, customMinutes, activeTaskName, linkedHabitId, syncSessionState, cancelActiveFocusNotification]);
 
   const handleSetCustomMinutes = useCallback(
     (mins: number) => {
@@ -629,6 +669,7 @@ export function FocusTimerProvider({
         const ok = window.confirm("Timer is currently running. Switching modes will reset the timer. Continue?");
         if (!ok) return;
       }
+      cancelActiveFocusNotification();
       setTimerMode(mode);
       setIsRunning(false);
       setTargetEndAt(null);
@@ -653,7 +694,7 @@ export function FocusTimerProvider({
       };
       syncSessionState(payload);
     },
-    [isRunning, customMinutes, activeTaskName, linkedHabitId, syncSessionState]
+    [isRunning, customMinutes, activeTaskName, linkedHabitId, syncSessionState, cancelActiveFocusNotification]
   );
 
   const startHabitFocus = useCallback(
@@ -678,13 +719,12 @@ export function FocusTimerProvider({
       setShowFlowExtend(false);
 
       // Schedule native background alarm for mobile lock screen
-      scheduleNativeLocalNotification({
-        id: FOCUS_TIMER_NOTIFICATION_ID,
+      scheduleFocusNativeAlarm({
+        habitId: habit.id,
+        targetDate,
         title: "Focus Session Finished!",
         body: `Great job on ${habit.name}! Tap to log your streak and claim XP.`,
-        scheduleAt: targetDate,
-        extra: { type: "FOCUS_COMPLETE", habitId: habit.id },
-      }).catch(() => {});
+      });
 
       const payload: ActiveFocusSessionPayload = {
         isRunning: true,
@@ -703,7 +743,7 @@ export function FocusTimerProvider({
       toast.info(`Loaded "${habit.name}" into Focus Studio! ${duration}m timer started.`);
       window.scrollTo({ top: 0, behavior: "smooth" });
     },
-    [syncSessionState]
+    [syncSessionState, scheduleFocusNativeAlarm]
   );
 
   const handleFlowExtend = useCallback(
@@ -720,13 +760,12 @@ export function FocusTimerProvider({
       setShowFlowExtend(false);
 
       // Reschedule native background alarm for extended focus session
-      scheduleNativeLocalNotification({
-        id: FOCUS_TIMER_NOTIFICATION_ID,
+      scheduleFocusNativeAlarm({
+        habitId: linkedHabitId,
+        targetDate,
         title: "Extended Focus Finished!",
         body: `You completed your extra ${extraMinutes}m sprint on ${activeTaskName || "your focus session"}!`,
-        scheduleAt: targetDate,
-        extra: { type: "FOCUS_COMPLETE", habitId: linkedHabitId },
-      }).catch(() => {});
+      });
 
       const payload: ActiveFocusSessionPayload = {
         isRunning: true,
@@ -744,7 +783,7 @@ export function FocusTimerProvider({
 
       toast.info(`Extended focus by ${extraMinutes} more minutes!`);
     },
-    [timerMode, activeTaskName, linkedHabitId, customMinutes, syncSessionState]
+    [timerMode, activeTaskName, linkedHabitId, customMinutes, syncSessionState, scheduleFocusNativeAlarm]
   );
 
   const dismissFlowExtend = useCallback(() => {

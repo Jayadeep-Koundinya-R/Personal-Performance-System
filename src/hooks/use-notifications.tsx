@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Habit } from "@/hooks/use-habits";
+import { isNotificationCategoryEnabled, useOptionalUserSettings } from "@/hooks/use-user-settings";
 import { getTodayStr as getLocalTodayStr } from "@/lib/dashboard/recommendations";
 import { toast } from "sonner";
 
@@ -13,7 +14,7 @@ export interface Notification {
   fact?: string;
   priority?: "low" | "medium" | "high" | "urgent";
   actionLabel?: string;
-  actionPayload?: { section?: string; habitId?: string; duration?: number };
+  actionPayload?: { section?: string; habitId?: string; reminderId?: string; duration?: number };
   icon: string;
   time: string;
   read: boolean;
@@ -66,6 +67,7 @@ export function NotificationProvider({
   habits?: Habit[];
 }) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const userSettings = useOptionalUserSettings()?.settings;
   const isGuestUser = isGuest || !userId || userId === "guest_local" || userId.startsWith("guest");
 
   const loadFromDb = useCallback(async () => {
@@ -121,6 +123,10 @@ export function NotificationProvider({
 
   const addNotification = useCallback(
     async (n: Omit<Notification, "id" | "time" | "read">) => {
+      if (!isNotificationCategoryEnabled(userSettings?.notificationPrefs, n.type)) {
+        return;
+      }
+
       // Check for exact duplicate in current state
       const isDuplicate = notifications.some(
         (existing) => existing.title === n.title && existing.message === n.message
@@ -151,11 +157,14 @@ export function NotificationProvider({
         });
       } catch {}
     },
-    [userId, isGuestUser, notifications]
+    [userId, isGuestUser, notifications, userSettings?.notificationPrefs]
   );
 
   // Check habits due today — with strict deduplication
   useEffect(() => {
+    if (!isNotificationCategoryEnabled(userSettings?.notificationPrefs, "reminder")) {
+      return;
+    }
     const todayStr = getLocalTodayStr();
     const lastCheckKey = `pps_notif_check_${userEmail || "guest"}`;
     const lastCheck = localStorage.getItem(lastCheckKey);
@@ -187,7 +196,7 @@ export function NotificationProvider({
         localStorage.setItem(lastCheckKey, todayStr);
       } catch {}
     }
-  }, [habits, userEmail, notifications, addNotification]);
+  }, [habits, userEmail, notifications, addNotification, userSettings?.notificationPrefs]);
 
   const markAsRead = useCallback(
     async (id: string) => {

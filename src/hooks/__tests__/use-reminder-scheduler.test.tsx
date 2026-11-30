@@ -5,6 +5,7 @@ import { useReminderScheduler } from "../use-reminder-scheduler";
 const mockAddNotification = vi.fn();
 
 vi.mock("@/hooks/use-reminders", () => ({
+  useOptionalReminders: () => null,
   useReminders: () => ({
     reminders: [
       {

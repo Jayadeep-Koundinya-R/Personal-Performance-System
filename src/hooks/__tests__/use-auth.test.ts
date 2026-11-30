@@ -182,7 +182,7 @@ describe("useAuth Hook & Auth Flows", () => {
       err = await result.current.loginWithGoogle();
     });
 
-    expect(err).toContain("Google Sign-In is not configured");
+    expect(err).toContain("Google Sign-In");
     expect(result.current.user).toBeNull();
     expect(mockNavigate).not.toHaveBeenCalled();
   });

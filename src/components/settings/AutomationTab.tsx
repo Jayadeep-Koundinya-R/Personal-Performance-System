@@ -1,9 +1,55 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Bell, Volume2, Shield } from "lucide-react";
-import { UserSettings } from "@/hooks/use-user-settings";
+import {
+  UserSettings,
+  NotificationCategory,
+  isNotificationCategoryEnabled,
+} from "@/hooks/use-user-settings";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+
+const NOTIFICATION_CATEGORY_OPTIONS: Array<{
+  key: NotificationCategory;
+  label: string;
+  description: string;
+}> = [
+  {
+    key: "reminder",
+    label: "Scheduled Reminders",
+    description: "Custom time-based reminders and snoozed follow-up alerts",
+  },
+  {
+    key: "alarm",
+    label: "Habit & Timer Alarms",
+    description: "Start/end habit alarms and persistent full-screen overlays",
+  },
+  {
+    key: "streak",
+    label: "Streak Protection Alerts",
+    description: "Auto-freeze shield saves and milestone streak warnings",
+  },
+  {
+    key: "levelup",
+    label: "Level-Up Celebrations",
+    description: "XP rank promotions and tier milestone alerts",
+  },
+  {
+    key: "achievement",
+    label: "Achievement Badges",
+    description: "Mastery badges and consistency trophy unlocks",
+  },
+  {
+    key: "curfew",
+    label: "Evening Curfew Nudges",
+    description: "End-of-day completion prompts before bedtime",
+  },
+  {
+    key: "circadian",
+    label: "Circadian Briefings",
+    description: "Morning habit readiness and rhythm summaries",
+  },
+];
 
 interface AutomationTabProps {
   settings: UserSettings | null;
@@ -54,6 +100,7 @@ export const AutomationTab: React.FC<AutomationTabProps> = ({
               onClick={async () => {
                 await updateSettings({
                   notificationPrefs: {
+                    ...settings?.notificationPrefs,
                     email: !settings?.notificationPrefs?.email,
                     push: !!settings?.notificationPrefs?.push,
                   },
@@ -86,6 +133,7 @@ export const AutomationTab: React.FC<AutomationTabProps> = ({
               onClick={async () => {
                 await updateSettings({
                   notificationPrefs: {
+                    ...settings?.notificationPrefs,
                     email: !!settings?.notificationPrefs?.email,
                     push: !settings?.notificationPrefs?.push,
                   },
@@ -134,6 +182,70 @@ export const AutomationTab: React.FC<AutomationTabProps> = ({
                 }`}
               />
             </button>
+          </div>
+        </div>
+
+        {/* Per-Category Notification Filters */}
+        <div
+          data-testid="notification-category-prefs"
+          className="pt-3 border-t border-border/40 space-y-2.5"
+        >
+          <div>
+            <div className="text-xs font-extrabold uppercase font-mono tracking-wider text-foreground">
+              Alert Category Filters
+            </div>
+            <div className="text-[11px] text-muted-foreground font-medium">
+              Choose which notification categories deliver toasts, inbox badges, and device alerts
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {NOTIFICATION_CATEGORY_OPTIONS.map((cat) => {
+              const enabled = isNotificationCategoryEnabled(settings?.notificationPrefs, cat.key);
+              return (
+                <div
+                  key={cat.key}
+                  className="flex items-center justify-between gap-3 p-3.5 bg-surface/60 border border-border/80 rounded-2xl"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold text-foreground">{cat.label}</div>
+                    <div className="text-[10.5px] text-muted-foreground font-medium mt-0.5 leading-snug">
+                      {cat.description}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={enabled}
+                    aria-label={cat.label}
+                    onClick={async () => {
+                      const nextEnabled = !enabled;
+                      await updateSettings({
+                        notificationPrefs: {
+                          ...settings?.notificationPrefs,
+                          email: settings?.notificationPrefs?.email ?? true,
+                          push: settings?.notificationPrefs?.push ?? false,
+                          types: {
+                            ...settings?.notificationPrefs?.types,
+                            [cat.key]: nextEnabled,
+                          },
+                        },
+                      });
+                      toast.success(`${cat.label} ${nextEnabled ? "enabled" : "muted"}`);
+                    }}
+                    className={`w-10 h-5.5 shrink-0 rounded-full relative transition-colors cursor-pointer ${
+                      enabled ? "bg-primary" : "bg-border"
+                    }`}
+                  >
+                    <div
+                      className={`w-3.5 h-3.5 rounded-full bg-white absolute top-1 transition-all ${
+                        enabled ? "left-5.5" : "left-1"
+                      }`}
+                    />
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
