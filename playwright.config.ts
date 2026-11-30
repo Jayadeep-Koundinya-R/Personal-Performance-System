@@ -8,7 +8,7 @@ export default defineConfig({
   workers: process.env.CI ? undefined : 1,
   reporter: "html",
   use: {
-    baseURL: "http://localhost:8080/Personal-Performance-System",
+    baseURL: "http://localhost:8080",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
     video: "retain-on-failure",

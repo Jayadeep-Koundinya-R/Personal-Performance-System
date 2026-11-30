@@ -1,9 +1,11 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useHabits, Habit } from '@/hooks/use-habits';
 import { useFocusTimer } from '@/hooks/use-focus-timer';
 import { AlertTriangle, Shield, Zap, CheckCircle2, X, ArrowRight, Play, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
+import { useFocusTrap } from '@/hooks/use-focus-trap';
+import { getTodayStr as getLocalTodayStr } from '@/lib/dashboard/recommendations';
 
 export const TRIAGE_STORAGE_KEY = 'pps_emergency_triage_state';
 
@@ -23,7 +25,7 @@ export function loadTriageState(): TriageState {
     if (raw) {
       const parsed = JSON.parse(raw);
       // Verify date is still today
-      const today = new Date().toISOString().split('T')[0];
+      const today = getLocalTodayStr();
       if (parsed.activatedAt && parsed.activatedAt.startsWith(today)) {
         return parsed;
       }
@@ -64,8 +66,12 @@ export const EmergencyTriageModal: React.FC<EmergencyTriageModalProps> = ({
 
   const [triageState, setTriageState] = useState<TriageState>(() => loadTriageState());
   const activeHabits = useMemo(() => habits.filter((h) => !h.archived), [habits]);
+  const overlayRef = useRef<HTMLDivElement>(null);
+
+  // Trap focus inside the triage modal while open (a11y).
+  useFocusTrap(isOpen, overlayRef.current);
   const pendingHabits = useMemo(() => {
-    const today = typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().split('T')[0];
+    const today = typeof getTodayStr === 'function' ? getTodayStr() : getLocalTodayStr();
     return activeHabits.filter((h) => (typeof isHabitDueToday === 'function' ? isHabitDueToday(h) : true) && !(h.completedDates || []).includes(today));
   }, [activeHabits, isHabitDueToday, getTodayStr]);
 
@@ -121,7 +127,7 @@ export const EmergencyTriageModal: React.FC<EmergencyTriageModalProps> = ({
     setTriageState(newState);
     saveTriageState(newState);
 
-    toast.success('🚨 Emergency Triage Protocol Engaged!', {
+    toast.success('Emergency Triage Protocol Engaged!', {
       description: `Cockpit stripped. Focus locked exclusively to "${targetName}".`,
     });
 
@@ -181,6 +187,7 @@ export const EmergencyTriageModal: React.FC<EmergencyTriageModalProps> = ({
   return (
     <AnimatePresence>
       <div 
+        ref={overlayRef}
         className="fixed inset-0 z-[9990] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md"
         role="dialog"
         aria-modal="true"

@@ -4,7 +4,7 @@ import * as React from "react";
 interface StatCardProps {
   value: string;
   label: string;
-  icon: string;
+  icon: React.ReactNode;
   trend: React.ReactNode;
   progress: number;
   variant: "indigo" | "orange" | "cyan" | "green";

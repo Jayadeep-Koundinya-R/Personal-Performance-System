@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Plus, Sparkles, Clock, Calendar, Zap, Check, Target, Code, BookOpen, Dumbbell } from "lucide-react";
 import { TRACK_PRESETS } from "@/constants/onboardingPresets";
 import { PrimaryTrackId } from "@/types/onboarding";
+import { getTodayStr } from "@/lib/dashboard/recommendations";
 import { toast } from "sonner";
 
 interface QuickAddHabitCardProps {
@@ -34,6 +35,7 @@ export const QuickAddHabitCard: React.FC<QuickAddHabitCardProps> = ({
   const [period, setPeriod] = useState("Daily");
   const [time, setTime] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hasInteracted, setHasInteracted] = useState(false);
   const [addedChipId, setAddedChipId] = useState<string | null>(null);
 
   // Active track selection with fallback to profile / storage
@@ -50,6 +52,7 @@ export const QuickAddHabitCard: React.FC<QuickAddHabitCardProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setHasInteracted(true);
     if (!name.trim() || isSubmitting) {
       if (!name.trim()) toast.error("Please enter a habit name");
       return;
@@ -57,7 +60,7 @@ export const QuickAddHabitCard: React.FC<QuickAddHabitCardProps> = ({
 
     setIsSubmitting(true);
     try {
-      const todayStr = new Date().toISOString().split("T")[0];
+      const todayStr = getTodayStr();
       const err = await onAddHabit(
         name.trim(),
         "General",
@@ -75,6 +78,7 @@ export const QuickAddHabitCard: React.FC<QuickAddHabitCardProps> = ({
         });
         setName("");
         setTime("");
+        setHasInteracted(false);
       } else {
         toast.error(err);
       }
@@ -91,7 +95,7 @@ export const QuickAddHabitCard: React.FC<QuickAddHabitCardProps> = ({
     setAddedChipId(chipId);
 
     try {
-      const todayStr = new Date().toISOString().split("T")[0];
+      const todayStr = getTodayStr();
       const err = await onAddHabit(
         habitTitle,
         category || "General",
@@ -119,7 +123,10 @@ export const QuickAddHabitCard: React.FC<QuickAddHabitCardProps> = ({
   };
 
   return (
-    <div className="bg-card/95 backdrop-blur-xl border border-border/80 rounded-2xl p-4 shadow-sm relative overflow-hidden transition-all hover:border-primary/40 space-y-3">
+    <div
+      id="quick-add-habit-card"
+      className="bg-card/95 backdrop-blur-xl border border-border/80 rounded-2xl p-4 shadow-sm relative overflow-hidden transition-all hover:border-primary/40 space-y-3"
+    >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <Sparkles className="w-4 h-4 text-primary" />
@@ -138,12 +145,16 @@ export const QuickAddHabitCard: React.FC<QuickAddHabitCardProps> = ({
             type="text"
             value={name}
             maxLength={120}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (!hasInteracted) setHasInteracted(true);
+            }}
+            onBlur={() => setHasInteracted(true)}
             placeholder="Add habit (e.g. 2 LeetCode problems, 20m Walk)..."
-            aria-invalid={!name.trim()}
+            aria-invalid={hasInteracted && !name.trim()}
             className="w-full bg-surface border border-border/80 rounded-xl px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground/70 outline-none focus:border-primary transition-colors"
           />
-          {!name.trim() && (
+          {hasInteracted && !name.trim() && (
             <p className="text-xs text-destructive mt-1">This field is required</p>
           )}
         </div>
@@ -221,9 +232,9 @@ export const QuickAddHabitCard: React.FC<QuickAddHabitCardProps> = ({
           })}
         </div>
 
-        {/* Tailored Anchor Habit Chips */}
+        {/* Tailored Anchor Habit Grid */}
         {recommendedHabits.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 pt-0.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
             {recommendedHabits.map((habit) => {
               const isAdded = addedChipId === habit.id;
               return (
@@ -232,7 +243,7 @@ export const QuickAddHabitCard: React.FC<QuickAddHabitCardProps> = ({
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => handle1TapChipAdd(habit.title, habit.category, habit.id)}
-                  className={`text-[10.5px] font-medium border px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs group ${
+                  className={`w-full min-h-[38px] text-[11px] font-medium border px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-2 shadow-2xs group text-left ${
                     isAdded
                       ? "bg-pps-green/15 text-pps-green border-pps-green/40"
                       : "bg-surface/80 hover:bg-primary/10 border-border/80 hover:border-primary/40 text-foreground"
@@ -240,13 +251,13 @@ export const QuickAddHabitCard: React.FC<QuickAddHabitCardProps> = ({
                   title={`1-tap add "${habit.title}" for ${trackConfig.title}`}
                 >
                   {isAdded ? (
-                    <Check className="w-3 h-3 text-pps-green" />
+                    <Check className="w-3.5 h-3.5 text-pps-green shrink-0" />
                   ) : (
-                    <span className="text-primary font-black group-hover:scale-110 transition-transform">
+                    <span className="text-primary font-black shrink-0 group-hover:scale-110 transition-transform">
                       +
                     </span>
                   )}
-                  <span className="truncate max-w-[190px]">{habit.title}</span>
+                  <span className="truncate">{habit.title}</span>
                 </button>
               );
             })}

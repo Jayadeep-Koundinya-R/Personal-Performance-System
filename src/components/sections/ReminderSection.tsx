@@ -1,12 +1,12 @@
 /*
-  🔔 Masterwork Reminders & Persistent Alarm Studio
+  Masterwork Reminders & Persistent Alarm Studio
   
   Features:
   - 1-Click Circadian Alarm Presets (Morning 7am, Afternoon 1pm, Evening 9:30pm)
-  - 🔊 Web Audio Live Chime & Alarm Sound Tester
-  - 🚨 Persistent Alarm vs 📱 Passive Banner Modes
-  - 💤 Quick 1-Click Snooze Actions (+15m, +1h)
-  - 🔗 Habit-Linked Alarms with 1-Click Execution
+  - Web Audio Live Chime & Alarm Sound Tester
+  - Persistent Alarm vs Passive Banner Modes
+  - Quick 1-Click Snooze Actions (+15m, +1h)
+  - Habit-Linked Alarms with 1-Click Execution
   - High-Contrast Crisp Glassmorphic Typography
 */
 
@@ -16,15 +16,15 @@ import { useReminders } from "@/hooks/use-reminders";
 import { useHabits } from "@/hooks/use-habits";
 import { useUserSettings } from "@/hooks/use-user-settings";
 import { Button } from "@/components/ui/button";
-import { Bell, Clock, Volume2, Plus, Check, Trash2, Shield, Sparkles, Zap, AlertCircle } from "lucide-react";
+import { Bell, Clock, Volume2, Plus, Check, Trash2, Shield, Sparkles, Zap, AlertCircle, BellRing, Smartphone, Link2, Sunrise } from "lucide-react";
 import { toast } from "sonner";
 import EmptyState from "@/components/EmptyState";
 
 const CIRCADIAN_PRESETS = [
-  { label: "Morning Hero Stack Alarm 🌅", time: "07:00", repeat: "Daily", deliveryType: "alarm", desc: "Start your day with hydration & mindfulness" },
-  { label: "Afternoon Deep Work Review ☀️", time: "13:00", repeat: "Daily", deliveryType: "notification", desc: "Midday momentum check-in" },
-  { label: "Night Recovery & Screen Detox 🌙", time: "21:30", repeat: "Daily", deliveryType: "alarm", desc: "Prepare body & mind for sleep" },
-  { label: "Agni 10 PM Curfew Alarm 🔥", time: "22:00", repeat: "Daily", deliveryType: "alarm", desc: "Absolute digital cutoff & wind-down" },
+  { label: "Morning Hero Stack Alarm", time: "07:00", repeat: "Daily", deliveryType: "alarm", desc: "Start your day with hydration & mindfulness" },
+  { label: "Afternoon Deep Work Review", time: "13:00", repeat: "Daily", deliveryType: "notification", desc: "Midday momentum check-in" },
+  { label: "Night Recovery & Screen Detox", time: "21:30", repeat: "Daily", deliveryType: "alarm", desc: "Prepare body & mind for sleep" },
+  { label: "Agni 10 PM Curfew Alarm", time: "22:00", repeat: "Daily", deliveryType: "alarm", desc: "Absolute digital cutoff & wind-down" },
 ];
 
 const REPEAT_OPTIONS = [
@@ -35,8 +35,8 @@ const REPEAT_OPTIONS = [
 ];
 
 const DELIVERY_OPTIONS = [
-  { value: "alarm", label: "🚨 Persistent Alarm Chime" },
-  { value: "notification", label: "📱 Passive Banner Alert" }
+  { value: "alarm", label: "Persistent Alarm Chime" },
+  { value: "notification", label: "Passive Banner Alert" }
 ];
 
 // Web Audio Synthetic Sound Generator for Alarm Testing
@@ -160,7 +160,8 @@ const ReminderSection = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground flex items-center gap-2.5">
-            <span>🔔 Reminders & Alarm Studio</span>
+            <Bell className="w-6 h-6 text-primary shrink-0" />
+            <span>Reminders & Alarm Studio</span>
             <span className="text-[11px] font-mono bg-primary/15 text-primary border border-primary/30 px-2.5 py-0.5 rounded-full font-bold uppercase">
               Smart Alerts
             </span>
@@ -174,7 +175,7 @@ const ReminderSection = () => {
           <Button
             onClick={() => {
               playAlarmPreviewSound();
-              toast.info("🔊 Playing Web Audio Alarm Chime Preview!");
+              toast.info("Playing Web Audio Alarm Chime Preview");
             }}
             variant="outline"
             size="sm"
@@ -182,7 +183,7 @@ const ReminderSection = () => {
             title="Test Alarm Sound"
           >
             <Volume2 className="w-4 h-4 text-primary" />
-            <span>Test Sound 🔊</span>
+            <span>Test Sound</span>
           </Button>
 
           <Button
@@ -199,7 +200,8 @@ const ReminderSection = () => {
       <div className="bg-card border border-border p-5 rounded-3xl shadow-xl space-y-3.5">
         <div className="flex items-center justify-between border-b border-border/40 pb-2.5">
           <h3 className="text-xs font-extrabold uppercase font-mono tracking-wider text-foreground flex items-center gap-2">
-            <span>🌅 Circadian Alarm Presets</span>
+            <Sunrise className="w-3.5 h-3.5 text-amber-400" />
+            <span>Circadian Alarm Presets</span>
           </h3>
           <span className="text-[11px] font-mono font-bold text-secondary">1-Click Quick Add</span>
         </div>
@@ -240,7 +242,8 @@ const ReminderSection = () => {
           >
             <div className="flex items-center justify-between border-b border-border/40 pb-3">
               <h3 className="text-sm font-extrabold uppercase font-mono tracking-wider text-foreground flex items-center gap-2">
-                <span>⏰ Configure New Alarm / Reminder</span>
+                <Clock className="w-4 h-4 text-primary" />
+                <span>Configure New Alarm / Reminder</span>
               </h3>
               <span className="text-xs font-mono font-bold text-primary">Smart Schedule</span>
             </div>
@@ -305,8 +308,8 @@ const ReminderSection = () => {
                   onChange={(e) => setDeliveryType(e.target.value)}
                   className="w-full bg-surface border border-border/80 text-xs font-bold rounded-xl px-3.5 py-2.5 outline-none text-foreground cursor-pointer"
                 >
-                  <option value="alarm">🚨 Persistent Alarm Chime</option>
-                  <option value="notification">📱 Passive Banner Alert</option>
+                  <option value="alarm">Persistent Alarm Chime</option>
+                  <option value="notification">Passive Banner Alert</option>
                 </select>
               </div>
 
@@ -353,7 +356,8 @@ const ReminderSection = () => {
       <div className="space-y-3.5">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-extrabold text-foreground flex items-center gap-2">
-            🔔 Active Alarms & Reminders Schedule
+            <Bell className="w-5 h-5 text-primary" />
+            <span>Active Alarms & Reminders Schedule</span>
           </h2>
           <span className="text-xs text-muted-foreground font-mono font-bold">
             {reminders.length} Active Alarms
@@ -388,15 +392,15 @@ const ReminderSection = () => {
                     <div className={`w-11 h-11 rounded-2xl flex items-center justify-center text-lg flex-shrink-0 font-mono font-bold ${
                       isPersistent ? "bg-pps-orange/15 border border-pps-orange/30 text-pps-orange" : "bg-primary/15 border border-primary/30 text-primary"
                     }`}>
-                      {isPersistent ? "🚨" : "📱"}
+                      {isPersistent ? <BellRing className="w-5 h-5" /> : <Smartphone className="w-5 h-5" />}
                     </div>
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-sm font-extrabold text-foreground">{r.label}</span>
                         {linkedHabit && (
-                          <span className="text-[10px] font-mono font-bold bg-primary/15 text-primary border border-primary/30 px-2 py-0.5 rounded-full">
-                            🔗 {linkedHabit.name}
+                          <span className="text-[10px] font-mono font-bold bg-primary/15 text-primary border border-primary/30 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                            <Link2 className="w-2.5 h-2.5" /> {linkedHabit.name}
                           </span>
                         )}
                       </div>
@@ -423,7 +427,7 @@ const ReminderSection = () => {
                       className="text-[10.5px] font-mono font-extrabold bg-surface border border-border/80 text-foreground hover:border-primary/40 px-2.5 py-1 rounded-xl transition-all cursor-pointer"
                       title="Snooze for 15 mins"
                     >
-                      💤 +15m
+                      <Clock className="w-3 h-3 inline mr-1" />+15m
                     </Button>
 
                     <Button
@@ -433,7 +437,7 @@ const ReminderSection = () => {
                       className="text-[10.5px] font-mono font-extrabold bg-surface border border-border/80 text-foreground hover:border-primary/40 px-2.5 py-1 rounded-xl transition-all cursor-pointer"
                       title="Snooze for 1 hour"
                     >
-                      💤 +1h
+                      <Clock className="w-3 h-3 inline mr-1" />+1h
                     </Button>
 
                     {/* Enable Toggle */}
@@ -446,7 +450,7 @@ const ReminderSection = () => {
                           : "bg-surface text-muted-foreground border-border/80"
                       }`}
                     >
-                      {r.enabled ? "Active ✓" : "Off"}
+                      {r.enabled ? <span className="inline-flex items-center gap-1"><Check className="w-3 h-3" /> Active</span> : "Off"}
                     </Button>
 
                     {/* Remove */}

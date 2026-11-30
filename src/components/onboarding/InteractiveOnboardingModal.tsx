@@ -4,7 +4,7 @@ import { useHabits } from "@/hooks/use-habits";
 import { useGroups } from "@/hooks/use-groups";
 import { useFocusTimer } from "@/hooks/use-focus-timer";
 import { HABIT_TEMPLATES } from "@/lib/habitTemplates";
-import { Check, Flame, Users, Clock, Sparkles, ChevronRight, ArrowRight, X, Shield, Award, Play } from "lucide-react";
+import { Check, Flame, Users, Clock, Sparkles, ChevronRight, ArrowRight, X, Shield, Award, Play, Sunrise, GraduationCap, Dumbbell, Laptop, Flower2, Droplets, BookOpen, Wind, Rocket, Target, Zap } from "lucide-react";
 import { toast } from "sonner";
 
 interface InteractiveOnboardingModalProps {
@@ -37,25 +37,37 @@ export const InteractiveOnboardingModal: React.FC<InteractiveOnboardingModalProp
 
   // Quick Starter Options
   const STARTER_SUGGESTIONS = [
-    { icon: "💻", name: "30-min Deep Study Sprint", cat: "Productivity", priority: "High" as const },
-    { icon: "💧", name: "Morning Sunlight & 1L Water", cat: "Health", priority: "High" as const },
-    { icon: "📚", name: "Read 10 Pages Notes / Book", cat: "Learning", priority: "Medium" as const },
-    { icon: "🧘", name: "5-min Nightly Reflection", cat: "Mindset", priority: "Low" as const },
+    { icon: Laptop, name: "30-min Deep Study Sprint", cat: "Productivity", priority: "High" as const },
+    { icon: Droplets, name: "Morning Sunlight & 1L Water", cat: "Health", priority: "High" as const },
+    { icon: BookOpen, name: "Read 10 Pages Notes / Book", cat: "Learning", priority: "Medium" as const },
+    { icon: Wind, name: "5-min Nightly Reflection", cat: "Mindset", priority: "Low" as const },
   ];
+
+  const renderTemplateIcon = (iconName: string) => {
+    const map: Record<string, React.ComponentType<{ className?: string }>> = {
+      sunrise: Sunrise,
+      "graduation-cap": GraduationCap,
+      dumbbell: Dumbbell,
+      laptop: Laptop,
+      flower: Flower2,
+    };
+    const Icon = map[iconName] || Target;
+    return <Icon className="w-5 h-5 text-primary" />;
+  };
 
   const handleSelectTemplate = async (templateId: string) => {
     setSelectedTemplateId(templateId);
     if (onApplyTemplate) {
       await onApplyTemplate(templateId);
       setHasAddedHabit(true);
-      toast.success("🎯 Habit pack installed! Step 1 complete (+10 XP)!");
+      toast.success("Habit pack installed! Step 1 complete (+10 XP)!");
     }
   };
 
   const handleQuickAddSingle = async (name: string, cat: string, priority: "High" | "Medium" | "Low") => {
     await addHabit(name, cat, "Daily", priority);
     setHasAddedHabit(true);
-    toast.success(`⚡ Added "${name}"! (+10 XP)`);
+    toast.success(`Added "${name}"! (+10 XP)`);
   };
 
   const handleAddCustomHabit = async (e: React.FormEvent) => {
@@ -64,21 +76,21 @@ export const InteractiveOnboardingModal: React.FC<InteractiveOnboardingModalProp
     await addHabit(customHabitName.trim(), customHabitCategory, "Daily", "High");
     setCustomHabitName("");
     setHasAddedHabit(true);
-    toast.success(`⚡ Added "${customHabitName.trim()}"! (+10 XP)`);
+    toast.success(`Added "${customHabitName.trim()}"! (+10 XP)`);
   };
 
   const handleLoadSquad = async () => {
     loadSampleSquad();
     setHasSquad(true);
-    toast.success("👥 Joined 'Mastery & Focus Squad'! Live study presence & group chat unlocked.");
+    toast.success("Joined 'Mastery & Focus Squad'! Live study presence & group chat unlocked.");
   };
 
   const handleStart5MinPomodoro = () => {
-    timer.setActiveTaskName("Interactive Onboarding Sprint 🚀");
+    timer.setActiveTaskName("Interactive Onboarding Sprint");
     timer.changeTimerMode("custom", 5);
     timer.startTimer();
     setHasLaunchedTimer(true);
-    toast.success("⏱️ 5-Minute Focus Sprint started! 432Hz binaural focus active.");
+    toast.success("5-Minute Focus Sprint started! 432Hz binaural focus active.");
   };
 
 
@@ -89,6 +101,14 @@ export const InteractiveOnboardingModal: React.FC<InteractiveOnboardingModalProp
     { title: "Focus Sprint", desc: "Launch synced Pomodoro" },
   ];
 
+  React.useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onDismiss();
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [onDismiss]);
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -97,6 +117,9 @@ export const InteractiveOnboardingModal: React.FC<InteractiveOnboardingModalProp
       className="fixed inset-0 bg-black/80 backdrop-blur-md z-[2050] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
     >
       <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="interactive-onboarding-title"
         initial={{ scale: 0.94, y: 20 }}
         animate={{ scale: 1, y: 0 }}
         exit={{ scale: 0.94, y: 20 }}
@@ -111,8 +134,8 @@ export const InteractiveOnboardingModal: React.FC<InteractiveOnboardingModalProp
         <div className="flex items-center justify-between pb-4 border-b border-border/60 mb-5 relative z-10">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xl">🚀</span>
-              <h2 className="text-base sm:text-lg font-black text-foreground font-mono">
+              <Rocket className="w-5 h-5 text-primary" aria-hidden="true" />
+              <h2 id="interactive-onboarding-title" className="text-base sm:text-lg font-black text-foreground font-mono">
                 Interactive Onboarding
               </h2>
             </div>
@@ -126,8 +149,9 @@ export const InteractiveOnboardingModal: React.FC<InteractiveOnboardingModalProp
             onClick={onDismiss}
             className="p-1.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-surface transition-colors cursor-pointer"
             title="Skip onboarding for now"
+            aria-label="Skip onboarding for now"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -171,7 +195,7 @@ export const InteractiveOnboardingModal: React.FC<InteractiveOnboardingModalProp
             className="space-y-4 relative z-10"
           >
             <div className="text-center space-y-1 py-1">
-              <span className="text-4xl inline-block mb-1">🎯</span>
+              <div className="w-12 h-12 rounded-2xl bg-primary/15 border border-primary/30 text-primary flex items-center justify-center mx-auto mb-2"><Target className="w-6 h-6" /></div>
               <h3 className="text-base font-extrabold text-foreground">Welcome to PPS (Personal Performance System)</h3>
               <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
                 PPS is a complete discipline engine. Instead of starting with an empty screen, pick a curated starter pack tailored to your goals.
@@ -191,10 +215,10 @@ export const InteractiveOnboardingModal: React.FC<InteractiveOnboardingModalProp
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-xl">{tmpl.icon}</span>
+                    <div className="w-8 h-8 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">{renderTemplateIcon(tmpl.icon)}</div>
                     {selectedTemplateId === tmpl.id && (
-                      <span className="text-[10px] font-mono font-bold text-primary bg-primary/20 px-2 py-0.5 rounded-full">
-                        Selected ✓
+                      <span className="text-[10px] font-mono font-bold text-primary bg-primary/20 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                        Selected <Check className="w-3 h-3" />
                       </span>
                     )}
                   </div>
@@ -259,7 +283,7 @@ export const InteractiveOnboardingModal: React.FC<InteractiveOnboardingModalProp
                   className="p-2.5 rounded-xl bg-surface/80 border border-border/80 hover:border-primary/50 hover:bg-primary/5 transition-all text-left flex items-center justify-between group cursor-pointer shadow-xs"
                 >
                   <div className="flex items-center gap-2 min-w-0 pr-1">
-                    <span className="text-base">{st.icon}</span>
+                    <st.icon className="w-4 h-4 text-primary shrink-0" />
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-foreground truncate group-hover:text-primary transition-colors">
                         {st.name}
@@ -337,8 +361,8 @@ export const InteractiveOnboardingModal: React.FC<InteractiveOnboardingModalProp
 
             <div className="p-4 rounded-2xl bg-surface/70 border border-border/80 space-y-3">
               <div className="flex items-start gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-secondary/15 text-secondary border border-secondary/30 flex items-center justify-center text-2xl flex-shrink-0">
-                  👥
+                <div className="w-12 h-12 rounded-2xl bg-secondary/15 text-secondary border border-secondary/30 flex items-center justify-center flex-shrink-0">
+                  <Users className="w-6 h-6" />
                 </div>
                 <div>
                   <h4 className="text-xs font-extrabold text-foreground">Mastery & Focus Squad</h4>
@@ -359,7 +383,8 @@ export const InteractiveOnboardingModal: React.FC<InteractiveOnboardingModalProp
                 onClick={handleLoadSquad}
                 className="w-full py-2.5 rounded-xl bg-secondary text-secondary-foreground font-black text-xs hover:bg-secondary/90 transition-all cursor-pointer flex items-center justify-center gap-2 shadow-xs"
               >
-                <span>⚡ Join Squad Instantly</span>
+                <Zap className="w-3.5 h-3.5" />
+                <span>Join Squad Instantly</span>
                 {hasSquad && <Check className="w-3.5 h-3.5 stroke-[3]" />}
               </button>
             </div>
@@ -408,8 +433,8 @@ export const InteractiveOnboardingModal: React.FC<InteractiveOnboardingModalProp
             </div>
 
             <div className="p-4 rounded-2xl bg-gradient-to-br from-primary/10 via-surface to-secondary/10 border border-primary/30 text-center space-y-3">
-              <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary/20 text-primary border border-primary/40 text-2xl animate-pulse">
-                ⏱️
+              <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary/20 text-primary border border-primary/40 animate-pulse">
+                <Clock className="w-6 h-6" />
               </div>
               <div>
                 <div className="text-2xl font-black font-mono text-foreground">05:00</div>
@@ -437,12 +462,13 @@ export const InteractiveOnboardingModal: React.FC<InteractiveOnboardingModalProp
               <button
                 type="button"
                 onClick={async () => {
-                  toast.success("🏆 You are ready! Entering your Command Dashboard.");
+                  toast.success("You are ready! Entering your Command Dashboard.");
                   onDismiss();
                 }}
                 className="px-5 py-2.5 rounded-xl bg-pps-green text-white text-xs font-black hover:scale-105 transition-all shadow-md shadow-pps-green/20 cursor-pointer flex items-center gap-1.5"
               >
-                <span>Complete Onboarding ✓</span>
+                <Check className="w-3.5 h-3.5" />
+                <span>Complete Onboarding</span>
               </button>
             </div>
           </motion.div>

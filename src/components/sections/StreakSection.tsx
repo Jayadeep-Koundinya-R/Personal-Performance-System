@@ -1,13 +1,13 @@
 /*
-  🔥 Masterwork Streak Engine & Retention System
+  Masterwork Streak Engine & Retention System
   
   Features:
   - Hero Streak Banner with Global Flame Rank & Freeze Inventory
-  - 🚨 At-Risk Emergency Rescue Alert Banner (Alerts uncompleted streak habits today)
-  - 🔥 Flame Tier Progression System (Spark, Ignited, Inferno, Legendary Blaze, Immortal Phoenix)
-  - 🛡️ Streak Shield Inventory & Freeze Vault (1-click freeze protection)
-  - 🏆 Milestone Trophy Wall (Unlockable badges + XP rewards)
-  - ⚡ Interactive Habit Cards with 1-click Check Off & Shield Rescue
+  - At-Risk Emergency Rescue Alert Banner (Alerts uncompleted streak habits today)
+  - Flame Tier Progression System (Spark, Ignited, Inferno, Legendary Blaze, Immortal Phoenix)
+  - Streak Shield Inventory & Freeze Vault (1-click freeze protection)
+  - Milestone Trophy Wall (Unlockable badges + XP rewards)
+  - Interactive Habit Cards with 1-click Check Off & Shield Rescue
   - High-Contrast Crisp Glassmorphism Design
 */
 
@@ -18,6 +18,7 @@ import { useSubscription } from "@/hooks/use-subscription";
 import { Button } from "@/components/ui/button";
 import { Flame, Shield, Award, AlertTriangle, Check, Sparkles, Zap, Lock, Layers, Hourglass, Gem, Medal, Skull, Leaf } from "lucide-react";
 import { getRecoveryXPClaimedDates } from "@/lib/dashboard/microHabits";
+import EmptyState from "@/components/EmptyState";
 import { toast } from "sonner";
 
 // Flame Tier Helper
@@ -52,12 +53,12 @@ const MILESTONE_ICONS: Record<string, React.ComponentType<{ className?: string }
   award: Award,
 };
 
-function DynamicIcon({ iconMap, iconKey, className }: { iconMap: Record<string, React.ComponentType<{ className?: string }>>; key: string; className?: string }) {
+function DynamicIcon({ iconMap, iconKey, className }: { iconMap: Record<string, React.ComponentType<{ className?: string }>>; iconKey: string; className?: string }) {
   const Icon = iconMap[iconKey];
   return Icon ? <Icon className={className} /> : null;
 }
 
-const StreakSection = () => {
+const StreakSection = ({ onNavigate }: { onNavigate?: (section: string) => void }) => {
   const { habits, getMaxStreak, getTotalFreezeCredits, applyStreakFreeze, toggleCompletion, completeHabit, getTodayStr, isHabitDueToday } = useHabits();
   const { limits } = useSubscription();
   const todayStr = getTodayStr();
@@ -210,7 +211,7 @@ const StreakSection = () => {
         </p>
       </motion.div>
 
-      {/* ── 🌟 GENTLE RETENTION: WEEKLY RESILIENCE & COMEBACK SUMMARY ── */}
+      {/* ── GENTLE RETENTION: WEEKLY RESILIENCE & COMEBACK SUMMARY ── */}
       <div className="bg-surface/70 border border-border/80 p-5 rounded-3xl shadow-lg space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -252,7 +253,7 @@ const StreakSection = () => {
               >
                 <div className="text-[10px] font-mono font-bold text-muted-foreground">{dayLabel}</div>
                 <div className="text-sm my-0.5">
-                  {completedCount > 0 ? "✓" : isToday ? (<Hourglass className="w-3 h-3" />) : "—"}
+                  {completedCount > 0 ? <Check className="w-3.5 h-3.5 mx-auto text-pps-green" /> : isToday ? (<Hourglass className="w-3 h-3 mx-auto" />) : "—"}
                 </div>
                 <div className="text-[9px] font-mono text-muted-foreground truncate">
                   {completedCount > 0 ? (
@@ -272,7 +273,7 @@ const StreakSection = () => {
         </div>
       </div>
 
-      {/* ── 2. 🚨 AT-RISK EMERGENCY RESCUE ALERT BANNER ── */}
+      {/* ── 2. AT-RISK EMERGENCY RESCUE ALERT BANNER ── */}
       <AnimatePresence>
         {atRiskHabits.length > 0 && (
           <motion.div
@@ -291,7 +292,7 @@ const StreakSection = () => {
                   <span>Emergency Alert: {atRiskHabits.length} Habit{atRiskHabits.length !== 1 ? "s" : ""} At Risk Today</span>
                 </h3>
                 <p className="text-xs text-foreground font-semibold mt-0.5">
-                  Complete them now or apply a 🛡️ Streak Shield before midnight to prevent chain reset!
+                  Complete them now or apply a Streak Shield before midnight to prevent chain reset!
                 </p>
               </div>
             </div>
@@ -306,7 +307,8 @@ const StreakSection = () => {
                 onClick={() => completeHabit(h.id, "full")}
                 title="Full completion (+10 XP)"
               >
-                <span>✓ Full (+10 XP)</span>
+                <Check className="w-3 h-3 mr-1" />
+                <span>Full (+10 XP)</span>
               </Button>
               <Button
                 size="sm"
@@ -337,7 +339,7 @@ const StreakSection = () => {
         )}
       </AnimatePresence>
 
-      {/* ── 3. 🏆 MILESTONE TROPHY WALL ── */}
+      {/* ── 3. MILESTONE TROPHY WALL ── */}
       <div className="bg-card border border-border p-5 sm:p-6 rounded-3xl shadow-xl space-y-4">
         <div className="flex items-center justify-between border-b border-border/40 pb-3">
           <div>
@@ -368,7 +370,7 @@ const StreakSection = () => {
               >
                 <div className="text-3xl">
                   {MILESTONE_ICONS[m.icon] ? (
-                    <DynamicIcon iconMap={MILESTONE_ICONS} key={m.icon} className="w-8 h-8" />
+                    <DynamicIcon iconMap={MILESTONE_ICONS} iconKey={m.icon} className="w-7 h-7 mx-auto text-pps-yellow" />
                   ) : null}
                 </div>
                 <div>
@@ -380,7 +382,7 @@ const StreakSection = () => {
                 <div className={`text-[10.5px] font-mono font-extrabold px-2 py-0.5 rounded-full inline-block ${
                   isUnlocked ? "bg-pps-green/20 text-pps-green border border-pps-green/30" : "bg-muted text-muted-foreground"
                 }`}>
-                  {isUnlocked ? `+${m.xp} XP Unlocked ✓` : `${m.days}d Needed`}
+                  {isUnlocked ? `+${m.xp} XP Unlocked` : `${m.days}d Needed`}
                 </div>
               </div>
             );
@@ -388,7 +390,7 @@ const StreakSection = () => {
         </div>
       </div>
 
-      {/* ── 4. ⚡ HABIT STREAK CARDS GRID ── */}
+      {/* ── 4. HABIT STREAK CARDS GRID ── */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-extrabold text-foreground flex items-center gap-2">
@@ -402,8 +404,14 @@ const StreakSection = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {activeHabits.length === 0 ? (
-            <div className="col-span-3 text-center py-10 bg-card border border-border rounded-3xl text-muted-foreground text-xs font-medium">
-              No habits created yet. Go to Habit Manager to add your first habit!
+            <div className="col-span-full bg-card border border-border rounded-3xl">
+              <EmptyState
+                icon={<Flame className="w-8 h-8" />}
+                title="No habits tracked yet"
+                description="Create your first daily habit to ignite streaks, flame tiers, and recovery shields."
+                actionLabel={onNavigate ? "Add Your First Habit" : undefined}
+                onAction={onNavigate ? () => onNavigate("habits") : undefined}
+              />
             </div>
           ) : (
             activeHabits.map((h) => {
@@ -470,7 +478,7 @@ const StreakSection = () => {
                   onClick={() => handleToggle(h.id, isDoneToday)}
                 >
                   <Check className="w-3.5 h-3.5" />
-                  <span>{isDoneToday ? "Completed Today ✓" : "Complete (+10 XP)"}</span>
+                  <span>{isDoneToday ? "Completed Today" : "Complete (+10 XP)"}</span>
                 </Button>
 
                 {!isDoneToday && (

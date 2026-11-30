@@ -23,7 +23,10 @@ export function MorningBriefCard({ onBeginDay }: MorningBriefCardProps) {
   const streak = getMaxStreak();
   const level = calculateLevel();
   const totalXP = calculateTotalXP();
-  const name = profile?.displayName || user?.displayName || "Performance Master";
+  const name =
+    profile?.displayName ||
+    (user?.email ? user.email.split("@")[0] : null) ||
+    "Performance Master";
 
   const completionPct = dueToday.length > 0 ? Math.round((doneToday.length / dueToday.length) * 100) : 0;
 

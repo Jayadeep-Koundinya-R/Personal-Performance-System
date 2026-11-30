@@ -35,7 +35,8 @@ import {
   CheckCircle2,
   ExternalLink,
   ArrowLeft,
-  Target
+  Target,
+  X
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";

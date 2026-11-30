@@ -1,5 +1,5 @@
 /**
- * 🔥 Agni 2.0 Hardening Engine: Rules, Proof-of-Focus & Circadian Gating
+ * Agni 2.0 Hardening Engine: Rules, Proof-of-Focus & Circadian Gating
  * 
  * Implements:
  * 1. Multi-Tier Completion Verification:
@@ -258,20 +258,20 @@ export function isWithinCircadianWindow(
     if (currentMins < startMins) {
       return {
         isOpen: false,
-        label: `🔒 Opens at ${format12Hour(windowStart)}`,
+        label: `Opens at ${format12Hour(windowStart)}`,
         status: "upcoming",
       };
     }
     if (currentMins > endMins) {
       return {
         isOpen: false,
-        label: `⌛ Window closed at ${format12Hour(windowEnd)}`,
+        label: `Window closed at ${format12Hour(windowEnd)}`,
         status: "closed",
       };
     }
     return {
       isOpen: true,
-      label: `🟢 Active Window (${format12Hour(windowStart)} – ${format12Hour(windowEnd)})`,
+      label: `Active Window (${format12Hour(windowStart)} – ${format12Hour(windowEnd)})`,
       status: "open",
     };
   }
@@ -281,14 +281,14 @@ export function isWithinCircadianWindow(
   if (isOvernightOpen) {
     return {
       isOpen: true,
-      label: `🟢 Active Window (${format12Hour(windowStart)} – ${format12Hour(windowEnd)})`,
+      label: `Active Window (${format12Hour(windowStart)} – ${format12Hour(windowEnd)})`,
       status: "open",
     };
   }
 
   return {
     isOpen: false,
-    label: `🔒 Opens at ${format12Hour(windowStart)}`,
+    label: `Opens at ${format12Hour(windowStart)}`,
     status: "upcoming",
   };
 }

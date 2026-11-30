@@ -107,38 +107,38 @@ export function initNativeNotificationListeners(onNotificationTap?: (extra: any)
 }
 
 /**
- * ⚡ Fires immediately when the app is first opened after installation
+ * Fires immediately when the app is first opened after installation
  */
 export async function sendWelcomeNotification(): Promise<boolean> {
   return scheduleNativeLocalNotification({
     id: 1001,
-    title: "⚡ Welcome to PPS!",
+    title: "Welcome to PPS!",
     body: "Your Personal Performance System is active. Tap to explore your dashboard and start your streak!",
     extra: { type: "welcome" },
   });
 }
 
 /**
- * 🔐 Fires immediately after logging in with Gmail / Supabase / Email
+ * Fires immediately after logging in with Gmail / Supabase / Email
  */
 export async function sendLoginNotification(userEmail?: string | null): Promise<boolean> {
   const displayEmail = userEmail ? ` (${userEmail})` : "";
   return scheduleNativeLocalNotification({
     id: 1002,
-    title: "🔐 Welcome Back to PPS!",
+    title: "Welcome Back to PPS!",
     body: `Successfully signed in${displayEmail}. Your habits and cloud stats are synchronized.`,
     extra: { type: "login", email: userEmail },
   });
 }
 
 /**
- * 🚀 Fires immediately when starting a 7-Day Free Trial / Guest mode
+ * Fires immediately when starting a 7-Day Free Trial / Guest mode
  */
 export async function sendFreeTrialNotification(guestName?: string | null): Promise<boolean> {
   const nameStr = guestName ? `${guestName}! ` : "";
   return scheduleNativeLocalNotification({
     id: 1003,
-    title: "🚀 7-Day Free Trial Activated!",
+    title: "7-Day Free Trial Activated!",
     body: `Welcome ${nameStr}Your Pro performance features & AI coach are unlocked. Let's crush today's goals!`,
     extra: { type: "free_trial", guestName },
   });

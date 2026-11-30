@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { createContext, useContext, ReactNode } from "react";
 import { User } from "@/hooks/use-auth";
 import { SubscriptionProvider } from "@/hooks/use-subscription";
 import { ProfileProvider } from "@/hooks/use-profile";
@@ -62,6 +62,16 @@ function LimitsBridge({ children, user }: { children: ReactNode; user: User }) {
   );
 }
 
+const DashboardProvidersMountedContext = createContext(false);
+
 export function DashboardProviders({ children, user }: { children: ReactNode; user: User }) {
-  return <DataProviders user={user}>{children}</DataProviders>;
+  const alreadyMounted = useContext(DashboardProvidersMountedContext);
+  if (alreadyMounted) {
+    return <>{children}</>;
+  }
+  return (
+    <DashboardProvidersMountedContext.Provider value={true}>
+      <DataProviders user={user}>{children}</DataProviders>
+    </DashboardProvidersMountedContext.Provider>
+  );
 }

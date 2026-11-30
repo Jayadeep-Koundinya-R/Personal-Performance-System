@@ -27,7 +27,7 @@
     --secondary-foreground: 0 0% 100%;
 
     --muted: 220 14% 93%;
-    --muted-foreground: 220 14% 38%;
+    --muted-foreground: 220 16% 32%;
 
     --accent: 239 84% 67%;
     --accent-foreground: 239 84% 35%;
@@ -91,7 +91,7 @@
     --secondary-foreground: 222 56% 6.7%;
 
     --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
+    --muted-foreground: 215 22% 72%;
 
     --accent: 239 84% 67%;
     --accent-foreground: 0 0% 100%;
@@ -142,6 +142,11 @@
     @apply border-border;
     scrollbar-width: thin;
     scrollbar-color: hsl(var(--border)) transparent;
+  }
+
+  *:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
   }
 
   html,
@@ -299,6 +304,19 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto !important;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+
     .animate-float-3d {
       animation: none !important;
     }

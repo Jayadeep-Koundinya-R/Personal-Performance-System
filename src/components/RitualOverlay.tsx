@@ -107,7 +107,7 @@ export default function RitualOverlay({ onDismiss }: RitualOverlayProps) {
             onClick={quickReflect}
             className="flex-1 bg-primary text-primary-foreground py-2.5 rounded-2xl text-xs font-mono font-bold hover:opacity-90 transition-all shadow-md shadow-primary/20 cursor-pointer"
           >
-            Start Day 🚀
+            Start Day
           </button>
         </div>
       </div>

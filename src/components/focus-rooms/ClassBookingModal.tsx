@@ -12,6 +12,8 @@ import {
   Users,
   Shield,
   GraduationCap,
+  Crown,
+  Star,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -110,8 +112,18 @@ export const ClassBookingModal: React.FC<ClassBookingModalProps> = ({
                 <span>{masterclass.mentorAvatar}</span>
                 <span className="font-bold text-foreground">{masterclass.mentorName}</span>
                 <span>•</span>
-                <span className="text-[10px] font-mono bg-amber-500/15 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/30">
-                  {masterclass.mentorBadge === "master" ? "👑 Master Teacher" : "🌟 Verified Mentor"}
+                <span className="text-[10px] font-mono bg-amber-500/15 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/30 flex items-center gap-1">
+                  {masterclass.mentorBadge === "master" ? (
+                    <>
+                      <Crown className="w-3 h-3" />
+                      Master Teacher
+                    </>
+                  ) : (
+                    <>
+                      <Star className="w-3 h-3 text-amber-300" />
+                      Verified Mentor
+                    </>
+                  )}
                 </span>
               </div>
               <div className="flex items-center gap-4 text-[11px] text-muted-foreground font-mono pt-1">

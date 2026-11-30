@@ -8,6 +8,13 @@ export interface ExportData {
   version: string;
 }
 
+function escapeCsvCell(value: unknown): string {
+  const raw = String(value ?? "");
+  // Guard CSV formula injection in spreadsheet apps without mutating benign values
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 export function exportToCSV(habits: Habit[]) {
   const headers = ["Name", "Category", "Priority", "Period", "Due Date", "Streak", "Total Completions", "Freeze Credits"];
   const rows = habits.map((h) => [
@@ -22,8 +29,8 @@ export function exportToCSV(habits: Habit[]) {
   ]);
 
   const csvContent = [
-    headers.join(","),
-    ...rows.map((row) => row.map((cell) => `"${cell}"`).join(",")),
+    headers.map(escapeCsvCell).join(","),
+    ...rows.map((row) => row.map(escapeCsvCell).join(",")),
   ].join("\n");
 
   downloadFile(csvContent, "pps_habits_export.csv", "text/csv");
@@ -39,13 +46,13 @@ export function exportReflectionsToCSV(reflections: ReflectionEntry[]) {
   const rows = reflections.map((r) => [
     r.date,
     r.mood,
-    r.text.replace(/"/g, '""'),
+    r.text,
     JSON.stringify(r.habitsLog),
   ]);
 
   const csvContent = [
-    headers.join(","),
-    ...rows.map((row) => row.join(",")),
+    headers.map(escapeCsvCell).join(","),
+    ...rows.map((row) => row.map(escapeCsvCell).join(",")),
   ].join("\n");
 
   downloadFile(csvContent, "pps_reflections_export.csv", "text/csv");

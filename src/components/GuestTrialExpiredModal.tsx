@@ -1,15 +1,24 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import { useRef } from "react";
 import { Lock, Sparkles, CheckCircle2, Zap } from "lucide-react";
 import { useAuth, TRIAL_DURATION_DAYS } from "@/hooks/use-auth";
+import { useFocusTrap } from "@/hooks/use-focus-trap";
 
 export default function GuestTrialExpiredModal() {
   const { user, isGuestTrialExpired, logout } = useAuth();
+  const overlayRef = useRef<HTMLDivElement>(null);
 
-  if (!user?.isGuest || !isGuestTrialExpired) return null;
+  const isOpen = user?.isGuest && isGuestTrialExpired;
+
+  // Trap focus inside the trial-expired modal while open (a11y).
+  // Called unconditionally before any early return to satisfy React Hooks rules.
+  useFocusTrap(isOpen, overlayRef.current);
+
+  if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-lg z-[99999] flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-black/80 backdrop-blur-lg z-[99999] flex items-center justify-center p-4" ref={overlayRef}>
       <motion.div
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}

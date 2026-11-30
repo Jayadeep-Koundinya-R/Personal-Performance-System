@@ -17,7 +17,7 @@ export const ROADMAP_DATA: RoadmapMilestone[] = [
     quarter: "Q3 2026",
     title: "Multi-User WebRTC Focus Rooms & E2EE Study Chat",
     status: "in_progress",
-    statusLabel: "⚡ In Active Delivery",
+    statusLabel: "In Active Delivery",
     category: "Security & Communications",
     description: "Ultra-low-latency peer-to-peer video study rooms with end-to-end encrypted real-time chat, synchronized Pomodoro countdowns, and collaborative whiteboards.",
     highlights: [
@@ -34,7 +34,7 @@ export const ROADMAP_DATA: RoadmapMilestone[] = [
     quarter: "Q4 2026",
     title: "Verified Mentor Payouts & Biometric Health Sync",
     status: "next_up",
-    statusLabel: "🚀 Scheduled Next",
+    statusLabel: "Scheduled Next",
     category: "Core Engine",
     description: "Empowering educators with automated masterclass ticket payouts (UPI / Stripe Connect) and correlating habit consistency with biological sleep and HRV metrics.",
     highlights: [
@@ -51,7 +51,7 @@ export const ROADMAP_DATA: RoadmapMilestone[] = [
     quarter: "Q1 2027",
     title: "AI Lecture Summarizer & Multi-Lingual Voice Coach",
     status: "future_vision",
-    statusLabel: "🔮 Future Vision",
+    statusLabel: "Future Vision",
     category: "AI & Intelligence",
     description: "Gemini 2.0 Pro and private local Ollama LLMs automatically extract actionable atomic habits from lecture recordings and converse in 6 global languages.",
     highlights: [
@@ -68,7 +68,7 @@ export const ROADMAP_DATA: RoadmapMilestone[] = [
     quarter: "Q2 2027",
     title: "Campus LMS Connectors & Institutional SAML SSO",
     status: "future_vision",
-    statusLabel: "🔮 Future Vision",
+    statusLabel: "Future Vision",
     category: "Enterprise & Campus",
     description: "Full-scale enterprise integration connecting PPS with university LMS platforms (Canvas, Moodle, Blackboard) and enterprise single sign-on.",
     highlights: [

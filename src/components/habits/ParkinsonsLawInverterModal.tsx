@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useHabits, Habit } from '@/hooks/use-habits';
 import { useFocusTimer } from '@/hooks/use-focus-timer';
-import { Clock, Zap, Shield, Sparkles, X, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Clock, Zap, Shield, Sparkles, X, ArrowRight, CheckCircle2, ClipboardList } from 'lucide-react';
 import { toast } from 'sonner';
 
 export interface ParkinsonsLawInverterModalProps {
@@ -175,7 +175,7 @@ export const ParkinsonsLawInverterModal: React.FC<ParkinsonsLawInverterModalProp
             {/* Empty State if user has zero habits */}
             {!effectiveHabit ? (
               <div className="p-8 text-center bg-surface/50 rounded-2xl border border-dashed border-border space-y-2">
-                <div className="text-3xl">📋</div>
+                <ClipboardList className="w-8 h-8 text-primary/70 mx-auto" />
                 <div className="text-sm font-bold text-foreground">No Active Habits Found</div>
                 <p className="text-xs text-muted-foreground max-w-xs mx-auto">
                   Create a habit with a future due date first, then launch the Parkinson’s Law Inverter to break it into micro-bites.
@@ -274,7 +274,7 @@ export const ParkinsonsLawInverterModal: React.FC<ParkinsonsLawInverterModalProp
                     className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-primary to-indigo-500 text-primary-foreground font-black text-xs sm:text-sm shadow-xl shadow-primary/25 hover:opacity-95 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Zap className="w-4 h-4 fill-current" />
-                    <span>⚡ Launch {selectedMinutes}m Micro-Sprint Now</span>
+                    <span>Launch {selectedMinutes}m Micro-Sprint Now</span>
                     <ArrowRight className="w-4 h-4 ml-1" />
                   </button>
                 </div>

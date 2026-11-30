@@ -4,6 +4,7 @@ import { Lock, Laptop, Shield, Fingerprint, Clock, Check, AlertCircle } from "lu
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAppLock } from "@/hooks/use-app-lock";
+import { supabase } from "@/integrations/supabase/client";
 
 interface SecurityTabProps {
   onUpdatePassword: (password: string) => Promise<string | null>;
@@ -36,26 +37,35 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ onUpdatePassword }) =>
   const [disablePinInput, setDisablePinInput] = useState("");
   const [showSetupPin, setShowSetupPin] = useState(false);
   const [showDisablePin, setShowDisablePin] = useState(false);
+  const [newPasswordError, setNewPasswordError] = useState<string | null>(null);
+  const [confirmPasswordError, setConfirmPasswordError] = useState<string | null>(null);
 
   const changePassword = async () => {
+    setNewPasswordError(null);
+    setConfirmPasswordError(null);
     if (!newPassword || newPassword.length < 8) {
+      setNewPasswordError("Password must be at least 8 characters.");
       toast.error("Password must be at least 8 characters.");
       return;
     }
     if (!/[A-Z]/.test(newPassword)) {
+      setNewPasswordError("Password must contain at least 1 uppercase letter.");
       toast.error("Password must contain at least 1 uppercase letter.");
       return;
     }
     if (!/[0-9]/.test(newPassword)) {
+      setNewPasswordError("Password must contain at least 1 number.");
       toast.error("Password must contain at least 1 number.");
       return;
     }
     if (newPassword !== confirmPassword) {
+      setConfirmPasswordError("Passwords do not match.");
       toast.error("Passwords do not match.");
       return;
     }
     const err = await onUpdatePassword(newPassword);
     if (err) {
+      setNewPasswordError(err);
       toast.error(err);
     } else {
       toast.success("Account password updated successfully!");
@@ -220,7 +230,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ onUpdatePassword }) =>
                       key={opt.ms}
                       onClick={() => {
                         setTimeoutDuration(opt.ms);
-                        toast.success(`⏱️ Inactivity lock set to ${opt.label}`);
+                        toast.success(`Inactivity lock set to ${opt.label}`);
                       }}
                       className={`py-1.5 px-2 rounded-xl text-[10.5px] font-mono font-bold transition-all border cursor-pointer ${
                         isSelected
@@ -294,25 +304,45 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ onUpdatePassword }) =>
 
         <div className="space-y-3.5">
           <div>
-            <label className="text-xs font-extrabold text-foreground font-mono">New Password</label>
+            <label htmlFor="security-new-password" className="text-xs font-extrabold text-foreground font-mono">New Password</label>
             <input
+              id="security-new-password"
               type="password"
               value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="At least 6 characters"
+              onChange={(e) => {
+                setNewPassword(e.target.value);
+                setNewPasswordError(null);
+              }}
+              placeholder="At least 8 characters, 1 uppercase, 1 number"
+              required
+              autoComplete="new-password"
+              aria-invalid={!!newPasswordError}
               className="w-full bg-surface border border-border/80 text-xs font-bold rounded-xl px-3.5 py-2.5 outline-none text-foreground focus:border-primary mt-1"
             />
+            {newPasswordError && (
+              <span className="text-[10px] text-destructive font-bold mt-1 block"> {newPasswordError}</span>
+            )}
           </div>
 
           <div>
-            <label className="text-xs font-extrabold text-foreground font-mono">Confirm New Password</label>
+            <label htmlFor="security-confirm-password" className="text-xs font-extrabold text-foreground font-mono">Confirm New Password</label>
             <input
+              id="security-confirm-password"
               type="password"
               value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value);
+                setConfirmPasswordError(null);
+              }}
               placeholder="Repeat password"
+              required
+              autoComplete="new-password"
+              aria-invalid={!!confirmPasswordError}
               className="w-full bg-surface border border-border/80 text-xs font-bold rounded-xl px-3.5 py-2.5 outline-none text-foreground focus:border-primary mt-1"
             />
+            {confirmPasswordError && (
+              <span className="text-[10px] text-destructive font-bold mt-1 block"> {confirmPasswordError}</span>
+            )}
           </div>
 
           <Button
@@ -337,13 +367,13 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ onUpdatePassword }) =>
         <div className="space-y-3">
           <div className="p-4 bg-surface/60 border border-border/80 rounded-2xl flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-pps-green/15 border border-pps-green/30 flex items-center justify-center text-lg">
-                💻
+              <div className="w-10 h-10 rounded-xl bg-pps-green/15 border border-pps-green/30 flex items-center justify-center">
+                <Laptop className="w-5 h-5 text-pps-green" />
               </div>
               <div>
-                <div className="text-xs font-extrabold text-foreground">Current Desktop Session</div>
+                <div className="text-xs font-extrabold text-foreground">Current Session</div>
                 <div className="text-[11px] font-mono text-muted-foreground mt-0.5">
-                  Windows • Chrome / Edge • Active Now
+                  {typeof navigator !== "undefined" ? (navigator.platform || "Browser") : "Browser"} • Active Now
                 </div>
               </div>
             </div>
@@ -354,7 +384,19 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ onUpdatePassword }) =>
           </div>
 
           <button
-            onClick={() => toast.info("🔒 All other device sessions invalidated.")}
+            type="button"
+            onClick={async () => {
+              try {
+                const { error } = await supabase.auth.signOut({ scope: "others" });
+                if (error) {
+                  toast.error(error.message || "Could not sign out other devices.");
+                  return;
+                }
+                toast.success("Signed out all other device sessions.");
+              } catch {
+                toast.error("Unable to revoke remote sessions while offline.");
+              }
+            }}
             className="w-full text-xs bg-surface border border-border/80 text-muted-foreground hover:text-foreground font-extrabold py-2.5 rounded-xl hover:bg-muted/40 transition-all cursor-pointer shadow-xs"
           >
             Sign Out All Other Devices

@@ -1,5 +1,5 @@
 /**
- * 🔬 Proactive Habit Health Auditor & Adjustment Engine
+ * Proactive Habit Health Auditor & Adjustment Engine
  *
  * HOW THIS WORKS (Phase 3 Autonomous AI):
  * ─────────────────────────────────────────
@@ -44,7 +44,7 @@ export function auditHabitPerformance(
         type: "struggling_habit",
         habitId: habit.id,
         habitName: habit.name,
-        badge: "Needs Attention ⚠️",
+        badge: "Needs Attention",
         title: `Scale Down "${habit.name}"`,
         recommendation: `You've found "${habit.name}" challenging to sustain. Try reducing the scope to a 2-minute micro-habit (e.g. 5 mins) to build initial momentum.`,
         suggestedActionText: `Reduce "${habit.name}" scope`,
@@ -64,7 +64,7 @@ export function auditHabitPerformance(
         type: "missing_reminder",
         habitId: habit.id,
         habitName: habit.name,
-        badge: "Smart Schedule ⏰",
+        badge: "Smart Schedule",
         title: `Add a Daily Trigger for "${habit.name}"`,
         recommendation: `Habits linked to a specific time cue are 3x more likely to stick. Schedule a morning or evening reminder for "${habit.name}".`,
         suggestedActionText: `Schedule 8:00 AM Reminder`,
@@ -84,7 +84,7 @@ export function auditHabitPerformance(
         type: "milestone",
         habitId: habit.id,
         habitName: habit.name,
-        badge: "Streak Milestone 🔥",
+        badge: "Streak Milestone",
         title: `${streak}-Day Streak on "${habit.name}"!`,
         recommendation: `Incredible consistency! You've formed an automatic neural loop. Consider adding a streak shield freeze credit to safeguard your progress.`,
         suggestedActionText: `View Streak Shield`,

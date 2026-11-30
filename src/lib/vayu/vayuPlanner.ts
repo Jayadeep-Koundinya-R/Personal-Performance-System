@@ -28,6 +28,7 @@ import {
 import { sanitizeWithDOMPurify } from "@/lib/security";
 import { classifyIntent } from "@/lib/ai/intentClassifier";
 import { supabase } from "@/integrations/supabase/client";
+import { getTodayStr } from "@/lib/dashboard/recommendations";
 
 /**
  * Utility: Converts "HH:MM" (24-hour) string to minutes since midnight
@@ -72,6 +73,7 @@ export interface GeneratePlanOptions {
     frequency?: string;
     archived?: boolean;
     completedDates?: string[];
+    focus_duration_minutes?: number;
   }>;
   activeTrack?: string; // "placements" | "gate" | "upsc" | "coding" | "fitness" | string
   userDirective?: string; // Optional user prompt: "I have 4 hours today, prioritize exam prep"
@@ -157,7 +159,7 @@ function getTrackAdaptiveTitles(track?: string) {
  */
 export function generateCircadianPlan(options: GeneratePlanOptions): VayuDailyPlan {
   const sanitizedDirective = sanitizeWithDOMPurify(options.userDirective || "");
-  const todayStr = options.targetDate || new Date().toISOString().split("T")[0];
+  const todayStr = options.targetDate || getTodayStr();
   const now = new Date();
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
 

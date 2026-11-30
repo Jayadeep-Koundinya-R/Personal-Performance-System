@@ -43,11 +43,7 @@ export const InteractiveDemoExperienceBanner: React.FC<InteractiveDemoExperience
         <div className="flex items-center gap-2 flex-wrap min-w-0">
           <span className="text-xs font-bold text-foreground flex items-center gap-1.5 shrink-0">
             <Clock className="w-3.5 h-3.5 text-primary" />
-            <span>⚡ 5-Day Guest Demo ({guestDaysRemaining}d remaining)</span>
-          </span>
-          <span className="text-muted-foreground/60 hidden sm:inline">•</span>
-          <span className="text-[11px] text-muted-foreground truncate hidden md:inline">
-            Local browser storage. Habits & streaks stay on this device until you sync.
+            <span>Demo ends in {guestDaysRemaining} {guestDaysRemaining === 1 ? "day" : "days"} — create an account to keep progress.</span>
           </span>
         </div>
       </div>

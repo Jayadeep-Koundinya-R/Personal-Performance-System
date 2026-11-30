@@ -9,12 +9,12 @@ describe("v0.9 Closed Beta Ready Verification Suite", () => {
     expect(typeof supabaseUrl).toBe("string");
   });
 
-  it("Task 0.9.2: TRIAL_DURATION_DAYS is universally exported as 5", () => {
-    expect(TRIAL_DURATION_DAYS).toBe(5);
+  it("Task 0.9.2: TRIAL_DURATION_DAYS is universally exported as 7", () => {
+    expect(TRIAL_DURATION_DAYS).toBe(7);
   });
 
-  it("Task 0.9.4: Multi-device sync time window is consistent with 5-day trial", () => {
+  it("Task 0.9.4: Multi-device sync time window is consistent with 7-day trial", () => {
     const trialMs = TRIAL_DURATION_DAYS * 24 * 60 * 60 * 1000;
-    expect(trialMs).toBe(432000000); // 5 days in milliseconds
+    expect(trialMs).toBe(604800000); // 7 days in milliseconds
   });
 });

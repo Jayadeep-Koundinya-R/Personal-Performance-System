@@ -20,6 +20,7 @@ import {
   Users,
   Sparkles,
   Maximize2,
+  Target,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -142,7 +143,7 @@ export const FocusRoomStudio: React.FC<FocusRoomStudioProps> = ({
         <div className="flex items-center justify-between flex-wrap gap-2 pb-1">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-primary/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center font-bold text-base shadow-xs">
-              🎯
+              <Target className="w-5 h-5 text-emerald-400" />
             </div>
             <div>
               <div className="flex items-center gap-2">

@@ -1,5 +1,5 @@
 /**
- * ⚡ Next Best Action (NBA) Recommendation Engine
+ * Next Best Action (NBA) Recommendation Engine
  *
  * Rule Hierarchy:
  * 1. Habit in the current time block (actively occurring now)
@@ -28,6 +28,20 @@ export interface NextBestActionOptions {
   todayStr: string;
   currentTimeStr?: string; // "HH:MM" 24h format
   skippedHabits?: Record<string, string>;
+}
+
+/**
+ * Return local calendar date in YYYY-MM-DD (avoids UTC date drift near midnight).
+ */
+export function formatLocalDate(d: Date = new Date()): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function getTodayStr(d: Date = new Date()): string {
+  return formatLocalDate(d);
 }
 
 export function getCurrentTimeHHMM(d: Date = new Date()): string {
@@ -151,7 +165,7 @@ export interface StarterHabitItem {
 
 export const STARTER_HABIT_STACK: StarterHabitItem[] = [
   {
-    name: "💻 25-min Deep Work Sprint",
+    name: "25-min Deep Work Sprint",
     category: "Productivity",
     period: "Daily",
     priority: "High",
@@ -164,7 +178,7 @@ export const STARTER_HABIT_STACK: StarterHabitItem[] = [
     window_end: "12:00",
   },
   {
-    name: "💧 Morning Sunlight & Hydration",
+    name: "Morning Sunlight & Hydration",
     category: "Health",
     period: "Daily",
     priority: "High",
@@ -175,7 +189,7 @@ export const STARTER_HABIT_STACK: StarterHabitItem[] = [
     window_end: "09:30",
   },
   {
-    name: "📚 Read 10 Pages of Growth",
+    name: "Read 10 Pages of Growth",
     category: "Mindset",
     period: "Daily",
     priority: "Medium",

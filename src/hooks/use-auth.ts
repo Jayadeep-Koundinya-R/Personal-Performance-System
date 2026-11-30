@@ -17,7 +17,7 @@
  * ║  Auth bugs are P0 priority. When in doubt, ask before editing. ║
  * ╚══════════════════════════════════════════════════════════════════╝
  */
-import { useState, useCallback, useEffect, createContext, useContext, ReactNode, createElement } from "react";
+import { useState, useCallback, useEffect, useRef, createContext, useContext, ReactNode, createElement } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
@@ -77,12 +77,13 @@ export interface AuthReturn {
   user: User | null;
   login: (email: string, password: string, rememberDays?: number) => Promise<string | null>;
   signup: (email: string, password: string, confirm: string) => Promise<string | null>;
-  loginAsGuest: (name?: string) => void;
+  loginAsGuest: (name?: string, _silent?: boolean) => void;
   logout: () => void;
   resetPassword: (email: string) => Promise<string | null>;
   updatePassword: (password: string) => Promise<string | null>;
   loginWithGoogle: () => Promise<string | null>;
   isLoggedIn: boolean;
+  isGuest: boolean;
   loading: boolean;
   guestDaysRemaining: number;
   isGuestTrialExpired: boolean;
@@ -90,7 +91,7 @@ export interface AuthReturn {
 
 const AuthContext = createContext<AuthReturn | null>(null);
 
-export const TRIAL_DURATION_DAYS = 5;
+export const TRIAL_DURATION_DAYS = 7;
 
 /**
  * Maps a Supabase auth error to a user-friendly message.
@@ -240,7 +241,9 @@ async function migrateGuestData(userId: string): Promise<void> {
 
     if (!rawHabits && !rawReflections && !rawReminders) return;
 
-    console.log("Guest data found. Auto-migrating progress to account...");
+    if (import.meta.env.DEV) {
+      console.debug("Guest data found. Auto-migrating progress to account...");
+    }
     const habitIdMap = new Map<string, string>();
 
     let habitsSuccess = true;
@@ -439,12 +442,21 @@ async function migrateGuestData(userId: string): Promise<void> {
 
     // P0: Invalidate React Query cache so newly migrated database records refetch immediately
     queryClient.invalidateQueries();
-    console.log("Guest data successfully migrated to database.");
+    if (import.meta.env.DEV) {
+      console.debug("Guest data successfully migrated to database.");
+    }
   } catch (err) {
     console.error("Failed to complete guest data migration:", err);
   } finally {
     migrationInProgress = false;
   }
+}
+
+function buildRedirectUrl(hashRoute = ""): string {
+  const origin = window.location.origin.replace(/\/+$/, "");
+  const rawBase = import.meta.env.BASE_URL || "/";
+  const basePath = rawBase === "./" || rawBase === "/" ? "" : rawBase.replace(/\/+$/, "");
+  return `${origin}${basePath}/${hashRoute}`;
 }
 
 function useProvideAuth(): AuthReturn {
@@ -460,6 +472,10 @@ function useProvideAuth(): AuthReturn {
     return true;
   });
   const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+  useEffect(() => {
+    navigateRef.current = navigate;
+  }, [navigate]);
 
   useEffect(() => {
     let resolved = false;
@@ -509,15 +525,18 @@ function useProvideAuth(): AuthReturn {
       }
     }, 800);
 
-    // P1: Handle OAuth hash tokens if present before HashRouter navigation
+    // P1: Handle OAuth/Recovery hash tokens if present before HashRouter navigation
     if (typeof window !== "undefined" && window.location.hash) {
       const hash = window.location.hash;
+      const isRecovery = hash.includes("type=recovery");
       if (hash.includes("access_token=") || hash.includes("error_description=")) {
         supabase.auth.getSession().then(({ data: { session } }) => {
           if (session?.user) {
             setUser(mapUser(session.user));
             migrateGuestData(session.user.id);
-            window.location.hash = "#/dashboard";
+            window.location.hash = isRecovery ? "#/reset-password" : "#/dashboard";
+          } else if (isRecovery) {
+            window.location.hash = "#/reset-password";
           }
         }).catch((err) => {
           console.warn("OAuth hash token parse notice:", err);
@@ -531,7 +550,9 @@ function useProvideAuth(): AuthReturn {
       if (session?.user) {
         setUser(mapUser(session.user));
         migrateGuestData(session.user.id);
-        if (event === "SIGNED_IN") {
+        if (event === "PASSWORD_RECOVERY") {
+          navigateRef.current("/reset-password");
+        } else if (event === "SIGNED_IN") {
           sendLoginNotification(session.user.email);
         }
       } else if (localStorage.getItem("pps_guest") === "true" || sessionStorage.getItem("pps_guest") === "true") {
@@ -678,6 +699,11 @@ function useProvideAuth(): AuthReturn {
       if (data?.session?.user) {
         localStorage.setItem("pps_login_timestamp", String(Date.now()));
         localStorage.setItem("pps_session_duration", "7");
+        localStorage.setItem("pps_user_entry_mode", "free");
+        if (!localStorage.getItem("pps_account_created_at")) {
+          localStorage.setItem("pps_account_created_at", new Date().toISOString());
+        }
+        localStorage.removeItem("pps_tooltip_tour_done");
         setUser(mapUser(data.user));
         await migrateGuestData(data.user.id);
         sendLoginNotification(cleanEmail);
@@ -700,7 +726,7 @@ function useProvideAuth(): AuthReturn {
     }
   }, [navigate]);
 
-  const loginAsGuest = useCallback((name?: string) => {
+  const loginAsGuest = useCallback((name?: string, _silent?: boolean) => {
     const existingTimestamp = getStoredGuestCreatedAt();
     const guestUser: User = { email: null, isGuest: true };
 
@@ -723,6 +749,7 @@ function useProvideAuth(): AuthReturn {
 
     // Always use localStorage for guest session (no sessionStorage)
     localStorage.setItem("pps_guest", "true");
+    localStorage.setItem("pps_user_entry_mode", "demo");
 
     if (name) {
       localStorage.setItem("pps_guest_name", name.trim());
@@ -731,6 +758,9 @@ function useProvideAuth(): AuthReturn {
     // Set onboarded keys so demo mode loads the dashboard instantly
     localStorage.setItem("pps_guest_onboarded", "true");
     localStorage.setItem("pps_onboarding_completed", "true");
+    if (!existingTimestamp) {
+      localStorage.removeItem("pps_tooltip_tour_done");
+    }
     if (!localStorage.getItem("pps_active_track")) {
       localStorage.setItem("pps_active_track", "placements");
     }
@@ -766,9 +796,7 @@ function useProvideAuth(): AuthReturn {
   const resetPassword = useCallback(async (email: string): Promise<string | null> => {
     if (!email) return "Please enter your email address.";
     try {
-      const origin = window.location.origin.replace(/\/+$/, "");
-      const basePath = (import.meta.env.BASE_URL || "").replace(/\/+$/, "");
-      const redirectUrl = `${origin}${basePath}/reset-password`;
+      const redirectUrl = buildRedirectUrl("#/reset-password");
 
       const { error } = await supabase.auth.resetPasswordForEmail(email.toLowerCase().trim(), {
         redirectTo: redirectUrl,
@@ -808,11 +836,11 @@ function useProvideAuth(): AuthReturn {
       }
 
       // P1: Sanitize redirect URL avoiding trailing hashes that break OAuth callback parsing
-      const origin = window.location.origin.replace(/\/+$/, "");
-      const basePath = (import.meta.env.BASE_URL || "").replace(/\/+$/, "");
-      const redirectUrl = `${origin}${basePath}/`;
+      const redirectUrl = buildRedirectUrl();
 
-      console.log("🌐 Initiating Google OAuth with sanitized redirect URL:", redirectUrl);
+      if (import.meta.env.DEV) {
+        console.debug("Initiating Google OAuth with sanitized redirect URL:", redirectUrl);
+      }
 
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
@@ -842,7 +870,7 @@ function useProvideAuth(): AuthReturn {
     }
   }, []);
 
-  const daysRemaining = user?.isGuest ? getGuestTrialDaysRemaining() : 5;
+  const daysRemaining = user?.isGuest ? getGuestTrialDaysRemaining() : TRIAL_DURATION_DAYS;
   const isExpired = user?.isGuest ? checkIsGuestTrialExpired() : false;
 
   return {
@@ -855,6 +883,7 @@ function useProvideAuth(): AuthReturn {
     updatePassword,
     loginWithGoogle,
     isLoggedIn: user !== null,
+    isGuest: Boolean(user?.isGuest),
     loading,
     guestDaysRemaining: daysRemaining,
     isGuestTrialExpired: isExpired,

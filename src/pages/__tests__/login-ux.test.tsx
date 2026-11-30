@@ -23,7 +23,7 @@ const mockResetPassword = vi.fn();
 const mockLoginWithGoogle = vi.fn();
 
 vi.mock("@/hooks/use-auth", () => ({
-  TRIAL_DURATION_DAYS: 5,
+  TRIAL_DURATION_DAYS: 7,
   useAuth: vi.fn(() => ({
     user: null,
     isLoggedIn: false,
@@ -92,13 +92,17 @@ beforeEach(() => {
   vi.mocked(useAuth).mockReturnValue({
     user: null,
     isLoggedIn: false,
+    isGuest: false,
     loading: false,
     login: mockLogin,
     signup: mockSignup,
     loginAsGuest: mockLoginAsGuest,
     logout: mockLogout,
     resetPassword: mockResetPassword,
+    updatePassword: vi.fn(),
     loginWithGoogle: mockLoginWithGoogle,
+    guestDaysRemaining: 7,
+    isGuestTrialExpired: false,
   });
 });
 
@@ -202,9 +206,8 @@ describe("Login — Tab Switching UI/UX", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: new RegExp(`instant ${TRIAL_DURATION_DAYS}-day demo trial`, "i") })).toBeInTheDocument();
     });
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: new RegExp(`enter ${TRIAL_DURATION_DAYS}-day demo dashboard`, "i") })).toBeInTheDocument();
-    });
+    expect(screen.getByRole("button", { name: /use your own name/i })).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/enter your name/i)).toBeNull();
   });
 
   it("switches to forgot password tab on click", async () => {
@@ -235,7 +238,7 @@ describe("Login — Tab Switching UI/UX", () => {
 
   it("initializes demo tab from URL query param", () => {
     renderLogin(["/login?tab=demo"]);
-    expect(screen.getByRole("heading", { name: /instant 5-day demo trial/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /instant 7-day demo trial/i })).toBeInTheDocument();
   });
 });
 
@@ -448,6 +451,7 @@ describe("Login — Demo / Guest Mode UI/UX", () => {
   it("shows error when guest name is empty", async () => {
     renderLogin();
     fireEvent.click(screen.getByRole("button", { name: /demo/i }));
+    fireEvent.click(screen.getByRole("button", { name: /use your own name/i }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: new RegExp(`enter ${TRIAL_DURATION_DAYS}-day demo dashboard →`, "i") })).toBeInTheDocument();
     });
@@ -458,6 +462,7 @@ describe("Login — Demo / Guest Mode UI/UX", () => {
   it("logs in as guest with custom name", async () => {
     renderLogin();
     fireEvent.click(screen.getByRole("button", { name: /demo/i }));
+    fireEvent.click(screen.getByRole("button", { name: /use your own name/i }));
     await waitFor(() => {
       expect(inputByPlaceholder(/enter your name/i)).toBeInTheDocument();
     });
@@ -473,13 +478,17 @@ describe("Login — Demo / Guest Mode UI/UX", () => {
     vi.mocked(useAuth).mockReturnValue({
       user: { email: null, isGuest: true },
       isLoggedIn: true,
+      isGuest: true,
       loading: false,
       login: mockLogin,
       signup: mockSignup,
       loginAsGuest: mockLoginAsGuest,
       logout: mockLogout,
       resetPassword: mockResetPassword,
+      updatePassword: vi.fn(),
       loginWithGoogle: mockLoginWithGoogle,
+      guestDaysRemaining: 7,
+      isGuestTrialExpired: false,
     });
     renderLogin(["/login?tab=signin"]);
     expect(screen.getByText(/browsing in/i)).toBeInTheDocument();
@@ -602,13 +611,17 @@ describe("Login — Accessibility & Error Display UI/UX", () => {
     vi.mocked(useAuth).mockReturnValue({
       user: { email: null, isGuest: true },
       isLoggedIn: true,
+      isGuest: true,
       loading: false,
       login: mockLogin,
       signup: mockSignup,
       loginAsGuest: mockLoginAsGuest,
       logout: mockLogout,
       resetPassword: mockResetPassword,
+      updatePassword: vi.fn(),
       loginWithGoogle: mockLoginWithGoogle,
+      guestDaysRemaining: 7,
+      isGuestTrialExpired: false,
     });
     renderLogin(["/login?tab=signin"]);
     expect(screen.getByText(/browsing in/i)).toBeInTheDocument();
@@ -619,5 +632,21 @@ describe("Login — Accessibility & Error Display UI/UX", () => {
     renderLogin();
     expect(screen.getByRole("link", { name: /plans & pricing/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /campus sales/i })).toBeInTheDocument();
+  });
+
+  it("associates accessible labels with Sign In, Sign Up, and Forgot Password inputs", () => {
+    renderLogin();
+    expect(screen.getByLabelText(/^email address$/i)).toHaveAttribute("id", "signin-email");
+    expect(screen.getByLabelText(/^password$/i)).toHaveAttribute("id", "signin-password");
+    expect(screen.getByLabelText(/^remember me for$/i)).toHaveAttribute("id", "remember-duration");
+
+    fireEvent.click(screen.getByRole("button", { name: /sign up/i }));
+    expect(screen.getByLabelText(/^email address$/i)).toHaveAttribute("id", "signup-email");
+    expect(screen.getByLabelText(/^password$/i)).toHaveAttribute("id", "signup-password");
+    expect(screen.getByLabelText(/^confirm password$/i)).toHaveAttribute("id", "signup-confirm");
+
+    fireEvent.click(screen.getByRole("button", { name: /^sign in$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /forgot\?/i }));
+    expect(screen.getByLabelText(/^account email address$/i)).toHaveAttribute("id", "forgot-email");
   });
 });

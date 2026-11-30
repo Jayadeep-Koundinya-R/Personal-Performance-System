@@ -94,7 +94,7 @@ export default function TermsPage() {
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-foreground">1. Description of Service</h2>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              PPS is a personal habit tracking, productivity analytics, focus studio, and gamified personal growth platform. We provide both free tier services and paid subscription tiers ("Pro", "Institution") with advanced analytics, unlimited habits, social features, and AI-assisted coaching.
+              PPS is a single-player-first personal habit tracking, focus studio, daily reflection, and circadian analytics platform. During our V1 beta, core tracking, local focus audio, and local performance summaries are provided free of charge, with optional Pro tier expansion available post-beta or via support-assisted upgrades.
             </p>
           </section>
 
@@ -103,7 +103,7 @@ export default function TermsPage() {
             <ul className="list-disc pl-5 text-xs sm:text-sm text-muted-foreground space-y-1 leading-relaxed">
               <li>You must provide accurate, complete information when creating an account.</li>
               <li>You are responsible for maintaining the confidentiality of your credentials and for all activities under your account.</li>
-              <li>Guest mode operates strictly via local browser storage (localStorage). Data created in Guest mode is un-synced until you register an account.</li>
+              <li>Demo / Guest mode operates locally via browser storage (localStorage). Data created in Guest mode is un-synced until you register an account.</li>
               <li>You must notify us immediately at <span className="font-mono text-primary font-bold">upalakshyasupport@gmail.com</span> upon discovering any unauthorized use of your account.</li>
             </ul>
           </section>
@@ -111,9 +111,9 @@ export default function TermsPage() {
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-foreground">3. Subscriptions, Pricing & Billing</h2>
             <ul className="list-disc pl-5 text-xs sm:text-sm text-muted-foreground space-y-1.5 leading-relaxed">
-              <li><strong>Billing Cycle:</strong> Pro subscriptions are billed in advance on a recurring monthly or annual basis depending on your selection.</li>
-              <li><strong>Regional Pricing:</strong> We offer localized purchasing power parity (PPP) pricing (e.g. ₹199/month in India) and standard international pricing ($9.99/month). Billing is processed securely via Stripe.</li>
-              <li><strong>Auto-Renewal:</strong> Your subscription automatically renews at the end of each billing period unless cancelled prior to renewal through your Settings page billing portal.</li>
+              <li><strong>V1 Beta Status:</strong> Automated self-serve Stripe billing is dormant during V1 beta testing. You will not be charged without explicitly initiating an upgrade or contacting support.</li>
+              <li><strong>Regional Pricing:</strong> Planned paid tiers offer localized purchasing power parity (PPP) pricing (e.g. ₹199/month in India) and standard international pricing ($9.99/month) when Stripe billing is enabled.</li>
+              <li><strong>Cancellation & Control:</strong> Any active subscription can be cancelled prior to renewal through your Settings page or by contacting support.</li>
               <li><strong>30-Day Money-Back Guarantee:</strong> If you are dissatisfied with PPS Pro within 30 days of initial purchase, contact support at <span className="font-mono text-primary font-bold">upalakshyasupport@gmail.com</span> for a full, no-questions-asked refund.</li>
               <li><strong>Price Changes:</strong> We reserve the right to adjust pricing upon 30 days' advance notice to active subscribers.</li>
             </ul>
@@ -162,7 +162,7 @@ export default function TermsPage() {
           <span>•</span>
           <Link to="/dashboard" className="hover:text-foreground transition-colors">Dashboard</Link>
         </div>
-        <div>PPS v2.0 • Personal Performance System • UpaLakshya Labs</div>
+        <div>PPS v1.0 • Personal Performance System • UpaLakshya Labs</div>
       </footer>
 
       {/* Floating Scroll to Top */}

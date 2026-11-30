@@ -14,6 +14,7 @@
 
 import { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import { useHabits } from "@/hooks/use-habits";
 import { ambientSound } from "@/lib/ambient-sound";
 import { toast } from "sonner";
@@ -47,10 +48,10 @@ export interface ActiveFocusSessionPayload {
 }
 
 export const TIMER_PRESETS: Record<TimerMode, { label: string; minutes: number; icon: string }> = {
-  pomodoro: { label: "Pomodoro", minutes: 25, icon: "⏱" },
-  shortBreak: { label: "Short Break", minutes: 5, icon: "☕" },
-  longBreak: { label: "Long Break", minutes: 15, icon: "🌿" },
-  custom: { label: "Custom", minutes: 30, icon: "⚙️" },
+  pomodoro: { label: "Pomodoro", minutes: 25, icon: "clock" },
+  shortBreak: { label: "Short Break", minutes: 5, icon: "coffee" },
+  longBreak: { label: "Long Break", minutes: 15, icon: "leaf" },
+  custom: { label: "Custom", minutes: 30, icon: "settings" },
 };
 
 interface FocusTimerState {
@@ -278,8 +279,8 @@ export function FocusTimerProvider({
                 user_id: userId,
                 notification_prefs: {
                   ...currentPrefs,
-                  active_focus_session: payload,
-                },
+                  active_focus_session: payload as unknown as Json,
+                } as Json,
                 updated_at: new Date().toISOString(),
               },
               { onConflict: "user_id" }

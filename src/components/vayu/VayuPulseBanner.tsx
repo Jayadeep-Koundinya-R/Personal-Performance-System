@@ -126,78 +126,66 @@ export const VayuPulseBanner: React.FC<VayuPulseBannerProps> = ({
           </div>
 
           {/* Real-time Day Flow Rate Gauge */}
-          <div className="flex items-center gap-3">
-            <div className="flex flex-col items-end">
-              <span className="text-[11px] font-medium text-muted-foreground" title="Daily planned focus time completed">
-                Daily Flow
-              </span>
-              <span className="text-sm font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-600 to-emerald-600 dark:from-cyan-400 dark:to-emerald-400">
-                {completionRate}% Achieved
-              </span>
-            </div>
-            <div className="h-9 w-20 sm:w-28 rounded-full bg-surface border border-border/80 dark:bg-slate-800/80 dark:border-slate-700/50 p-1 flex items-center">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${Math.max(5, Math.min(100, completionRate))}%` }}
-                transition={{ duration: 0.8, ease: "easeOut" }}
-                className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-emerald-400 shadow-sm shadow-cyan-500/50"
-              />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2.5">
+              <div className="flex flex-col items-start sm:items-end">
+                <span className="text-[11px] font-medium text-muted-foreground" title="Daily planned focus time completed">
+                  Daily Flow
+                </span>
+                <span className="text-sm font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-600 to-emerald-600 dark:from-cyan-400 dark:to-emerald-400 whitespace-nowrap">
+                  {completionRate}% Achieved
+                </span>
+              </div>
+              <div className="h-7 w-20 rounded-full bg-surface border border-border/80 dark:bg-slate-800/80 dark:border-slate-700/50 p-1 flex items-center">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${Math.max(5, Math.min(100, completionRate))}%` }}
+                  transition={{ duration: 0.8, ease: "easeOut" }}
+                  className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-emerald-400 shadow-sm shadow-cyan-500/50"
+                />
+              </div>
             </div>
 
             {/* Quick Actions */}
-            <div className="flex items-center gap-1.5 border-l border-border/80 pl-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {plan?.needsRebalance && (
+                <>
+                  <span className="hidden lg:inline-flex items-center gap-1 rounded-md bg-cyan-500/10 border border-cyan-500/25 px-2 py-1 text-[11px] font-medium text-cyan-700 dark:text-cyan-300">
+                    <Wind className="h-3 w-3 shrink-0" />
+                    Schedule running behind
+                  </span>
+                  <button
+                    onClick={onRebalance}
+                    title={(plan.rebalanceExplanation || "Adaptive Flow can slide remaining blocks forward to protect your 10:00 PM evening wind-down.").replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(/&amp;/g, "&")}
+                    className="flex shrink-0 items-center gap-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-emerald-500 px-2.5 py-1.5 text-xs font-semibold text-slate-950 shadow-sm shadow-cyan-500/20 hover:from-cyan-400 hover:to-emerald-400 transition-all cursor-pointer"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    <span>Slide Schedule Forward</span>
+                  </button>
+                </>
+              )}
               <button
+                type="button"
                 onClick={onRebalance}
                 title="Fluid Rebalance Schedule"
+                aria-label="Fluid Rebalance Schedule"
                 className="rounded-lg p-2 text-muted-foreground hover:text-cyan-500 dark:hover:text-cyan-300 hover:bg-cyan-500/10 transition-colors cursor-pointer"
               >
-                <RefreshCw className="h-4 w-4" />
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
+                type="button"
                 onClick={onOpenStudio}
                 title="Open Flow Studio"
+                aria-label="Open Smart Rhythm Studio"
                 className="flex items-center gap-1.5 rounded-lg bg-cyan-500/10 px-2.5 py-1.5 text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20 transition-all border border-cyan-500/30 cursor-pointer"
               >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Smart Rhythm Studio</span>
               </button>
             </div>
           </div>
         </div>
-
-        {/* Task 2.2: Zero-Guilt Delay Alert & Rebalance Banner */}
-        <AnimatePresence>
-          {plan?.needsRebalance && (
-            <motion.div
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-500/40 bg-cyan-50/90 dark:bg-cyan-950/40 p-3 text-xs text-cyan-950 dark:text-cyan-100 shadow-sm shadow-cyan-950/20 backdrop-blur-sm"
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-500/20 text-cyan-700 dark:text-cyan-300">
-                  <Wind className="h-4 w-4 animate-pulse" />
-                </span>
-                <div className="min-w-0">
-                  <span className="font-semibold text-cyan-900 dark:text-cyan-200">
-                    Schedule running behind? Zero guilt.
-                  </span>
-                  <p className="text-[11px] text-cyan-800 dark:text-cyan-300/80 truncate">
-                    {(plan.rebalanceExplanation || "Adaptive Flow can slide remaining blocks forward to protect your 10:00 PM evening wind-down.").replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(/&amp;/g, "&")}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={onRebalance}
-                className="flex shrink-0 items-center gap-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 shadow-md shadow-cyan-500/20 hover:from-cyan-400 hover:to-emerald-400 transition-all cursor-pointer"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                <span>Slide Schedule Forward</span>
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {/* Current Active Block Card & Next Block */}
         <div className="flex flex-col gap-3">

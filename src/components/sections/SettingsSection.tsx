@@ -30,19 +30,13 @@ import { SecurityTab } from "@/components/settings/SecurityTab";
 import { DataVaultTab } from "@/components/settings/DataVaultTab";
 import { TrackPreferenceSelector } from "@/components/settings/TrackPreferenceSelector";
 import { CustomSelect } from "@/components/ui/CustomSelect";
-import {
-  COACH_PERSONAS,
-  getActivePersonaId,
-  setActivePersonaId,
-  type CoachPersonaId,
-} from "@/lib/ai/coachPersonas";
+import { FEATURE_FLAGS } from "@/config/features";
 import {
   User as UserIcon,
   Lock,
   Bell,
   Shield,
   Download,
-  Upload,
   LogOut,
   Sparkles,
   Check,
@@ -51,26 +45,60 @@ import {
   GraduationCap,
   Zap,
   ChevronRight,
-  Laptop,
   CheckCircle2,
-  ArrowUpRight,
-  Volume2,
   CreditCard,
   Layers,
-  HelpCircle
+  Star,
+  Activity,
+  BookOpen,
+  Code2,
+  Rocket,
+  Target,
+  Compass,
+  Brain,
+  Trophy,
+  Sun,
+  Moon,
+  Sprout,
+  Calendar,
+  FileText,
+  Headphones,
+  RefreshCw,
+  X,
 } from "lucide-react";
 
 type SettingsTab = "profile" | "tenant" | "plans" | "automation" | "security" | "datavault" | "integrations";
 
 const IDENTITY_OPTIONS = [
   { value: "", label: "Choose your path" },
-  { value: "Athlete", label: "Athlete 🏃" },
-  { value: "Scholar", label: "Scholar 📚" },
-  { value: "Builder", label: "Builder 💻" },
-  { value: "Mindful", label: "Mindful 🧘" }
+  { value: "Athlete", label: "Athlete" },
+  { value: "Scholar", label: "Scholar" },
+  { value: "Builder", label: "Builder" },
+  { value: "Mindful", label: "Mindful" }
 ];
 
-const AVATAR_OPTIONS = ["🌟", "🏃", "📚", "💻", "🧘", "⚡", "🚀", "🥋", "🎯", "🎨", "🔬", "🏆", "🧠", "🦁", "🐉"];
+const AVATAR_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  star: Star,
+  activity: Activity,
+  book: BookOpen,
+  code: Code2,
+  sparkles: Sparkles,
+  zap: Zap,
+  rocket: Rocket,
+  shield: Shield,
+  target: Target,
+  compass: Compass,
+  brain: Brain,
+  trophy: Trophy,
+};
+
+const AVATAR_KEYS = Object.keys(AVATAR_ICON_MAP);
+
+function AvatarIcon({ id, className = "w-5 h-5" }: { id?: string | null; className?: string }) {
+  const key = id && AVATAR_ICON_MAP[id] ? id : "star";
+  const Icon = AVATAR_ICON_MAP[key];
+  return <Icon className={className} />;
+}
 
 const SettingsSection = ({ user }: { user: User }) => {
   const { logout, updatePassword } = useAuth();
@@ -85,7 +113,7 @@ const SettingsSection = ({ user }: { user: User }) => {
   const [displayName, setDisplayName] = useState(profile?.displayName || "");
   const [username, setUsername] = useState(profile?.username || "");
   const [identityClass, setIdentityClass] = useState(profile?.identityClass || "");
-  const [selectedAvatar, setSelectedAvatar] = useState(profile?.avatarEmoji || "🌟");
+  const [selectedAvatar, setSelectedAvatar] = useState(profile?.avatarEmoji && AVATAR_ICON_MAP[profile.avatarEmoji] ? profile.avatarEmoji : "star");
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly");
   const [isUpgrading, setIsUpgrading] = useState(false);
   const [region] = useState<CurrencyRegion>(() => {
@@ -104,11 +132,10 @@ const SettingsSection = ({ user }: { user: User }) => {
       setDisplayName(profile.displayName || "");
       setUsername(profile.username || "");
       setIdentityClass(profile.identityClass || "");
-      setSelectedAvatar(profile.avatarEmoji || "🌟");
+      setSelectedAvatar(profile.avatarEmoji && AVATAR_ICON_MAP[profile.avatarEmoji] ? profile.avatarEmoji : "star");
     }
   }, [profile]);
 
-  const [selectedPersona, setSelectedPersona] = useState<CoachPersonaId>(() => getActivePersonaId());
 
   if (profileLoading || settingsLoading) {
     return (
@@ -121,7 +148,6 @@ const SettingsSection = ({ user }: { user: User }) => {
 
   // Save Profile Handler
   const saveProfile = async () => {
-    setActivePersonaId(selectedPersona);
     const err = await updateProfile({
       displayName: displayName.trim(),
       username: username.trim(),
@@ -129,7 +155,7 @@ const SettingsSection = ({ user }: { user: User }) => {
       avatarEmoji: selectedAvatar,
     });
     if (err) toast.error(err);
-    else toast.success(`Profile & Coach Persona (${COACH_PERSONAS[selectedPersona].name}) updated successfully!`);
+    else toast.success("Profile updated successfully!");
   };
 
   // Billing portal
@@ -143,7 +169,7 @@ const SettingsSection = ({ user }: { user: User }) => {
     if (targetPlan === "campus") {
       const mailtoUrl = "mailto:upalakshyasupport@gmail.com?subject=PPS%20Campus%20Institutional%20License%20Negotiation&body=Hello%20UpaLakshya%20PPS%20Enterprise%20Team%2C%0A%0AWe%20would%20like%20to%20negotiate%20and%20deploy%20the%20Campus%20Institutional%20License%20for%20our%20organization.%0A%0AInstitution%20Name%3A%0AEstimated%20Students%2FFaculty%20Seats%3A%0AContact%20Person%3A%0APpreferred%20Timeline%3A%0A%0AThank%20you!";
       window.location.href = mailtoUrl;
-      toast.success("🏛️ Campus License Negotiation Opened", {
+      toast.success("Campus License Inquiry Opened", {
         description: "Email client launched for upalakshyasupport@gmail.com. Our team will review and provide custom pricing."
       });
       return;
@@ -169,9 +195,9 @@ const SettingsSection = ({ user }: { user: User }) => {
       gain.connect(audioCtx.destination);
       osc.start();
       osc.stop(audioCtx.currentTime + 0.4);
-      toast.info("🔊 Playing high-frequency circadian alarm chime preview!");
+      toast.info("Playing high-frequency circadian alarm chime preview.");
     } catch {
-      toast.info("🔊 Alarm sound preview triggered.");
+      toast.info("Alarm sound preview triggered.");
     }
   };
 
@@ -191,7 +217,8 @@ const SettingsSection = ({ user }: { user: User }) => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground flex items-center gap-2.5">
-            <span>⚙️ Workspace & Account Settings</span>
+            <Shield className="w-5 h-5 text-primary" />
+            <span>Workspace & Account Settings</span>
             <span className="text-[11px] font-mono bg-primary/15 text-primary border border-primary/30 px-2.5 py-0.5 rounded-full font-bold uppercase">
               Tenant Control
             </span>
@@ -202,6 +229,18 @@ const SettingsSection = ({ user }: { user: User }) => {
         </div>
 
         <div className="flex items-center gap-2">
+          {isPro && (
+            <Button
+              type="button"
+              onClick={() => setActiveTab("plans")}
+              variant="outline"
+              size="sm"
+              className="bg-surface border border-primary/30 text-primary hover:bg-primary/10 flex items-center gap-1.5 shadow-xs font-bold"
+            >
+              <Crown className="w-3.5 h-3.5" />
+              <span>Manage subscription</span>
+            </Button>
+          )}
           <Button
             onClick={logout}
             variant="destructive"
@@ -265,11 +304,11 @@ const SettingsSection = ({ user }: { user: User }) => {
               {/* Avatar & Summary Card */}
               <div className="bg-card border border-border p-6 rounded-3xl shadow-xl flex flex-col items-center text-center space-y-4">
                 <div className="relative">
-                  <div className="w-24 h-24 rounded-3xl bg-primary/15 border-2 border-primary/40 flex items-center justify-center text-5xl shadow-xl">
-                    {selectedAvatar}
+                  <div className="w-24 h-24 rounded-3xl bg-primary/15 border-2 border-primary/40 flex items-center justify-center text-primary shadow-xl">
+                    <AvatarIcon id={selectedAvatar} className="w-10 h-10" />
                   </div>
-                  <div className="absolute -bottom-2 -right-2 bg-pps-green text-white p-1 rounded-full border-2 border-card text-xs">
-                    ✓
+                  <div className="absolute -bottom-2 -right-2 bg-pps-green text-white p-1 rounded-full border-2 border-card">
+                    <Check className="w-3.5 h-3.5" />
                   </div>
                 </div>
 
@@ -283,22 +322,24 @@ const SettingsSection = ({ user }: { user: User }) => {
 
                 <div className="w-full pt-2 border-t border-border/40 space-y-2">
                   <label className="text-[11px] font-extrabold uppercase font-mono tracking-wider text-muted-foreground block text-left">
-                    Choose Avatar Emoji
+                    Choose Avatar Badge
                   </label>
-                  <div className="grid grid-cols-5 gap-1.5">
-                    {AVATAR_OPTIONS.map((emoji) => (
+                  <div className="grid grid-cols-4 gap-2">
+                    {AVATAR_KEYS.map((key) => (
                       <Button
-                        key={emoji}
-                        onClick={() => setSelectedAvatar(emoji)}
+                        key={key}
+                        type="button"
+                        aria-label={`Select ${key} avatar`}
+                        onClick={() => setSelectedAvatar(key)}
                         variant="outline"
                         size="icon"
-                        className={`text-xl p-2 rounded-xl transition-all cursor-pointer ${
-                          selectedAvatar === emoji
-                            ? "bg-primary/20 border-primary scale-110 shadow-xs"
-                            : "bg-surface/60 border-border/60 hover:border-primary/40"
+                        className={`p-2 rounded-xl transition-all cursor-pointer ${
+                          selectedAvatar === key
+                            ? "bg-primary/20 border-primary text-primary scale-105 shadow-xs"
+                            : "bg-surface/60 border-border/60 text-muted-foreground hover:text-foreground hover:border-primary/40"
                         }`}
                       >
-                        {emoji}
+                        <AvatarIcon id={key} className="w-4 h-4" />
                       </Button>
                     ))}
                   </div>
@@ -361,7 +402,8 @@ const SettingsSection = ({ user }: { user: User }) => {
                     <div className="flex items-center justify-between">
                       <div>
                         <label className="text-xs font-extrabold text-foreground font-mono flex items-center gap-1.5">
-                          <span>🌓 Account-Wide Theme Preference</span>
+                          <Sun className="w-3.5 h-3.5 text-primary" />
+                          <span>Account-Wide Theme Preference</span>
                         </label>
                         <p className="text-[11px] text-muted-foreground font-medium mt-0.5">
                           Syncs across all your devices, browsers, and incognito sessions in real-time.
@@ -374,7 +416,7 @@ const SettingsSection = ({ user }: { user: User }) => {
                         type="button"
                         onClick={() => {
                           setTheme("dark");
-                          toast.success("Theme preference set to Dark Mode (synced to cloud) 🌙");
+                          toast.success("Theme preference set to Dark Mode");
                         }}
                         variant={theme === "dark" ? "default" : "outline"}
                         size="sm"
@@ -384,8 +426,8 @@ const SettingsSection = ({ user }: { user: User }) => {
                             : "bg-surface border-border/80 text-muted-foreground hover:border-primary/40"
                         }`}
                       >
-                        <div className="w-8 h-8 rounded-xl bg-card border border-border flex items-center justify-center text-lg shadow-xs">
-                          🌙
+                        <div className="w-8 h-8 rounded-xl bg-card border border-border flex items-center justify-center text-primary shadow-xs">
+                          <Moon className="w-4 h-4" />
                         </div>
                         <div className="text-left">
                           <div className="text-xs font-bold text-foreground">Dark Obsidian</div>
@@ -398,7 +440,7 @@ const SettingsSection = ({ user }: { user: User }) => {
                         type="button"
                         onClick={() => {
                           setTheme("light");
-                          toast.success("Theme preference set to Light Mode (synced to cloud) ☀️");
+                          toast.success("Theme preference set to Light Mode");
                         }}
                         variant={theme === "light" ? "default" : "outline"}
                         size="sm"
@@ -408,8 +450,8 @@ const SettingsSection = ({ user }: { user: User }) => {
                             : "bg-surface border-border/80 text-muted-foreground hover:border-primary/40"
                         }`}
                       >
-                        <div className="w-8 h-8 rounded-xl bg-card border border-border flex items-center justify-center text-lg shadow-xs">
-                          ☀️
+                        <div className="w-8 h-8 rounded-xl bg-card border border-border flex items-center justify-center text-pps-orange shadow-xs">
+                          <Sun className="w-4 h-4" />
                         </div>
                         <div className="text-left">
                           <div className="text-xs font-bold text-foreground">Light Platinum</div>
@@ -431,72 +473,6 @@ const SettingsSection = ({ user }: { user: User }) => {
                       </Button>
                   </div>
                 </div>
-              </div>
-            </div>
-
-            {/* AI Coaching Persona Architecture Card */}
-            <div className="bg-card border border-border p-6 rounded-3xl shadow-xl space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/40 pb-3">
-                <div>
-                  <h3 className="text-sm font-extrabold uppercase font-mono tracking-wider text-foreground flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-primary" />
-                    <span>AI Coaching Persona & Tone Architecture</span>
-                  </h3>
-                  <p className="text-xs text-muted-foreground font-medium mt-0.5">
-                    Select your motivational archetype: adjusts the psychological tone of AI nudges, reminders, and triage sprints.
-                  </p>
-                </div>
-                <span className="text-[11px] font-mono font-bold bg-primary/10 text-primary border border-primary/25 px-2.5 py-0.5 rounded-full w-fit">
-                  Active: {COACH_PERSONAS[selectedPersona].name}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {(Object.keys(COACH_PERSONAS) as CoachPersonaId[]).map((personaKey) => {
-                  const p = COACH_PERSONAS[personaKey];
-                  const isSelected = selectedPersona === personaKey;
-                  return (
-                    <Button
-                      key={personaKey}
-                      type="button"
-                      onClick={() => {
-                        setSelectedPersona(personaKey);
-                        setActivePersonaId(personaKey);
-                        toast.success(`Coach persona switched to ${p.name}!`);
-                      }}
-                      variant="outline"
-                      size="sm"
-                      className={`text-left p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between relative ${
-                        isSelected
-                          ? "bg-primary/10 border-primary shadow-md ring-2 ring-primary/40"
-                          : "bg-surface/70 border-border/70 hover:border-primary/40 hover:bg-surface"
-                      }`}
-                    >
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-2xl">{p.symbol}</span>
-                          {isSelected && (
-                            <span className="text-[10px] font-mono font-black uppercase bg-primary text-primary-foreground px-2 py-0.5 rounded-full">
-                              Active
-                            </span>
-                          )}
-                        </div>
-                        <div>
-                          <div className="text-sm font-black text-foreground">{p.name}</div>
-                          <div className="text-[11px] font-bold text-primary">{p.tagline}</div>
-                        </div>
-                        <p className="text-xs text-muted-foreground leading-relaxed">
-                          {p.strategy}
-                        </p>
-                      </div>
-
-                        <div className="mt-3 pt-3 border-t border-border/40">
-                          <div className="text-[10px] font-mono font-bold text-muted-foreground uppercase">Motto:</div>
-                          <div className="text-[11px] italic text-foreground font-medium">"{p.motto}"</div>
-                        </div>
-                      </Button>
-                  );
-                })}
               </div>
             </div>
 
@@ -537,7 +513,7 @@ const SettingsSection = ({ user }: { user: User }) => {
                       ? "bg-pps-yellow/20 text-pps-yellow border-pps-yellow/30"
                       : "bg-surface text-muted-foreground border-border/80"
                   }`}>
-                    {userRole === "teacher" ? "🎓 Certified Teacher / Mentor" : isPro ? "👑 Pro Member" : "Standard Free Member"}
+                    {userRole === "teacher" && FEATURE_FLAGS.ENABLE_TEACHER_MARKETPLACE ? "Certified Mentor" : isPro ? "Pro Member" : "Standard Free Member"}
                   </span>
                 </div>
               </div>
@@ -546,7 +522,7 @@ const SettingsSection = ({ user }: { user: User }) => {
                 <div className="p-4 bg-surface/60 border border-border/80 rounded-2xl space-y-1">
                   <div className="text-[10px] uppercase font-mono text-muted-foreground font-extrabold">Active Tenant ID</div>
                   <div className="text-xs font-mono font-extrabold text-foreground truncate">
-                    {user.isGuest ? "pps-guest-tenant" : `tenant-${user.id.slice(0, 8)}`}
+                    {user.isGuest ? "pps-guest-tenant" : `tenant-${user.id?.slice(0, 8) || "local"}`}
                   </div>
                 </div>
 
@@ -567,12 +543,13 @@ const SettingsSection = ({ user }: { user: User }) => {
               </div>
             </div>
 
-            {/* Educator & Mentor Hub Card */}
+            {/* Educator & Mentor Hub Card (Gated for Post-Beta) */}
+            {FEATURE_FLAGS.ENABLE_TEACHER_MARKETPLACE && (
             <div className="bg-gradient-to-r from-primary/10 via-card to-secondary/10 border border-primary/30 p-6 rounded-3xl shadow-xl space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-secondary/20 border border-secondary/40 flex items-center justify-center text-2xl flex-shrink-0">
-                    🎓
+                  <div className="w-12 h-12 rounded-2xl bg-secondary/20 border border-secondary/40 flex items-center justify-center text-secondary flex-shrink-0">
+                    <GraduationCap className="w-6 h-6" />
                   </div>
                   <div>
                     <h4 className="text-sm font-black text-foreground flex items-center gap-2">
@@ -613,6 +590,7 @@ const SettingsSection = ({ user }: { user: User }) => {
                 </div>
               </div>
             </div>
+            )}
 
             {/* Role Permissions Matrix Table */}
             <div className="bg-card border border-border p-6 rounded-3xl shadow-xl space-y-3">
@@ -625,8 +603,8 @@ const SettingsSection = ({ user }: { user: User }) => {
                     <tr className="border-b border-border/60 text-muted-foreground font-mono text-[11px]">
                       <th className="pb-2 font-bold">Feature Capability</th>
                       <th className="pb-2 font-bold">Free Member</th>
-                      <th className="pb-2 font-bold">Student Pro 👑</th>
-                      <th className="pb-2 font-bold">Teacher / Mentor 🎓</th>
+                      <th className="pb-2 font-bold">Student Pro</th>
+                      {FEATURE_FLAGS.ENABLE_TEACHER_MARKETPLACE && <th className="pb-2 font-bold">Teacher / Mentor</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/40 font-medium">
@@ -634,26 +612,28 @@ const SettingsSection = ({ user }: { user: User }) => {
                       <td className="py-2.5 text-foreground font-bold">Habit Capacity</td>
                       <td className="py-2.5 text-muted-foreground">Up to 15 Active Habits</td>
                       <td className="py-2.5 text-primary font-bold">Unlimited Habits</td>
-                      <td className="py-2.5 text-secondary font-bold">Unlimited + Student Hub</td>
+                      {FEATURE_FLAGS.ENABLE_TEACHER_MARKETPLACE && <td className="py-2.5 text-secondary font-bold">Unlimited + Student Hub</td>}
                     </tr>
                     <tr>
                       <td className="py-2.5 text-foreground font-bold">AI Performance Engine</td>
                       <td className="py-2.5 text-muted-foreground">10 Messages / day</td>
                       <td className="py-2.5 text-primary font-bold">Deep Velocity Forecast</td>
-                      <td className="py-2.5 text-secondary font-bold">Cohort Analytics</td>
+                      {FEATURE_FLAGS.ENABLE_TEACHER_MARKETPLACE && <td className="py-2.5 text-secondary font-bold">Cohort Analytics</td>}
                     </tr>
                     <tr>
-                      <td className="py-2.5 text-foreground font-bold">Focus Rooms</td>
-                      <td className="py-2.5 text-muted-foreground">60 min/day Focus Rooms</td>
-                      <td className="py-2.5 text-primary font-bold">24/7 Unlimited (50 peers)</td>
-                      <td className="py-2.5 text-secondary font-bold">Unlimited Multi-User</td>
+                      <td className="py-2.5 text-foreground font-bold">Focus Studio & Audio</td>
+                      <td className="py-2.5 text-muted-foreground">Pomodoro + 432Hz Presets</td>
+                      <td className="py-2.5 text-primary font-bold">All Soundscapes + Reports</td>
+                      {FEATURE_FLAGS.ENABLE_TEACHER_MARKETPLACE && <td className="py-2.5 text-secondary font-bold">Cohort Studio</td>}
                     </tr>
+                    {FEATURE_FLAGS.ENABLE_TEACHER_MARKETPLACE && (
                     <tr>
                       <td className="py-2.5 text-foreground font-bold">Class Marketplace Hosting</td>
-                      <td className="py-2.5 text-muted-foreground">❌ Locked</td>
+                      <td className="py-2.5 text-muted-foreground"><span className="inline-flex items-center gap-1"><X className="w-3 h-3" /> Locked</span></td>
                       <td className="py-2.5 text-muted-foreground">Student Enroll Only</td>
-                      <td className="py-2.5 text-secondary font-bold">✅ Host & Monetize</td>
+                      <td className="py-2.5 text-secondary font-bold"><span className="inline-flex items-center gap-1"><Check className="w-3 h-3" /> Host & Monetize</span></td>
                     </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -675,13 +655,13 @@ const SettingsSection = ({ user }: { user: User }) => {
             {/* Active Subscription Status Banner */}
             <div className="p-5 sm:p-6 rounded-3xl bg-card border border-border shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-primary/15 border border-primary/30 flex items-center justify-center text-2xl flex-shrink-0">
-                  {userRole === "teacher" ? "🎓" : isPro ? "👑" : "🌱"}
+                <div className="w-12 h-12 rounded-2xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary flex-shrink-0">
+                  {isPro ? <Crown className="w-6 h-6 text-pps-yellow" /> : <Sprout className="w-6 h-6 text-pps-green" />}
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-base font-black text-foreground">
-                      {userRole === "teacher" ? "Teacher / Mentor Studio Tier" : isPro ? "Student Pro Tier Active 👑" : "Standard Free Plan"}
+                      {isPro ? "Student Pro Tier Active" : "Standard Free Plan"}
                     </h3>
                     <span className="text-[10px] font-mono font-bold bg-pps-green/20 text-pps-green border border-pps-green/30 px-2 py-0.2 rounded-full">
                       Active
@@ -692,21 +672,20 @@ const SettingsSection = ({ user }: { user: User }) => {
                       ? currentPeriodEnd
                         ? `Next auto-renewal on ${new Date(currentPeriodEnd).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}`
                         : "Unlimited premium performance & habit intelligence features enabled"
-                      : "Upgrade your workspace to unlock unlimited habits, WebRTC focus rooms, and deep analytics"}
+                      : "Upgrade your workspace to unlock unlimited habits, full velocity analytics, and executive exports"}
                   </p>
                 </div>
               </div>
 
               {isPro && (
-                <Button
+                <button
+                  type="button"
                   onClick={handleBilling}
-                  variant="outline"
-                  size="sm"
-                  className="bg-surface border border-border/80 text-foreground font-extrabold px-4 py-2.5 rounded-xl hover:bg-muted/40 transition-all cursor-pointer shadow-xs flex items-center gap-1.5 flex-shrink-0"
+                  className="bg-surface border border-border/80 text-foreground font-extrabold px-4 py-2.5 rounded-xl hover:bg-muted/40 transition-all cursor-pointer shadow-xs flex items-center gap-1.5 flex-shrink-0 text-xs"
                 >
                   <CreditCard className="w-4 h-4 text-primary" />
-                  <span>Manage Invoices & Billing</span>
-                </Button>
+                  <span>Manage subscription</span>
+                </button>
               )}
             </div>
 
@@ -778,7 +757,7 @@ const SettingsSection = ({ user }: { user: User }) => {
                       {[
                         "Unlimited Habits & Streak Shields",
                         "Deep AI Velocity Forecast Engine",
-                        "24/7 Drop-In Live WebRTC Focus Rooms",
+                        "All 4 Procedural 432Hz Focus Soundscapes",
                         "Executive PDF Reports & CSV Data Exports",
                         "3 Streak Freezes + Auto-Shield Protection",
                       ].map((item) => (
@@ -795,13 +774,13 @@ const SettingsSection = ({ user }: { user: User }) => {
                     disabled={isUpgrading}
                     className="w-full bg-primary text-primary-foreground font-black py-3 rounded-xl hover:bg-primary/90 transition-all cursor-pointer shadow-md text-center"
                   >
-                    {isUpgrading ? "Opening Checkout..." : "Upgrade to Student Pro 👑"}
+                    {isUpgrading ? "Opening Checkout..." : "Upgrade to Student Pro"}
                   </Button>
                 </div>
               )}
 
-              {/* Card 2: Teacher / Mentor Studio (Shown to Free and Pro Users) */}
-              {userRole !== "teacher" && (
+              {/* Card 2: Teacher / Mentor Studio (Gated Post-Beta) */}
+              {FEATURE_FLAGS.ENABLE_TEACHER_MARKETPLACE && userRole !== "teacher" && (
                 <div className="bg-gradient-to-b from-pps-orange/10 via-card to-card border border-pps-orange/30 p-6 rounded-3xl shadow-xl flex flex-col justify-between space-y-5">
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
@@ -842,7 +821,7 @@ const SettingsSection = ({ user }: { user: User }) => {
                     to="/pricing#teacher-calculator"
                     className="w-full text-xs bg-pps-orange text-black font-black py-3 rounded-xl hover:opacity-90 transition-all cursor-pointer shadow-md text-center block"
                   >
-                    Launch Teacher Studio 🎓
+                    Launch Teacher Studio
                   </Link>
                 </div>
               )}
@@ -891,7 +870,7 @@ const SettingsSection = ({ user }: { user: User }) => {
                   variant="outline"
                   className="w-full bg-surface border border-border/80 text-foreground font-black py-3 rounded-xl hover:bg-muted/40 transition-all cursor-pointer shadow-xs text-center"
                 >
-                  Request Institutional PO & Demo 🏛️
+                  Request Institutional PO & Demo
                 </Button>
               </div>
             </div>
@@ -975,21 +954,25 @@ const SettingsSection = ({ user }: { user: User }) => {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {[
-                { name: "Google Calendar Sync", icon: "📅", desc: "Sync habit circadian schedule directly into Google Calendar" },
-                { name: "Apple Health & Fitness", icon: "🍎", desc: "Auto-sync workout, steps, and water habit logs" },
-                { name: "Notion & Markdown Export", icon: "📝", desc: "Export daily reflections and performance logs to Notion" },
-                { name: "Zapier & Webhooks Engine", icon: "⚡", desc: "Trigger automated API webhooks upon habit completions" },
-                { name: "Spotify Focus Soundscapes", icon: "🎧", desc: "Sync ambient focus music with Focus Studio Pomodoros" },
-                { name: "IFTTT Smart Home Connect", icon: "🔄", desc: "Change smart bulb colors to signal deep focus sessions" },
-              ].map((item) => (
+                { name: "Google Calendar Sync", icon: Calendar, desc: "Sync habit circadian schedule directly into Google Calendar" },
+                { name: "Apple Health & Fitness", icon: Activity, desc: "Auto-sync workout, steps, and water habit logs" },
+                { name: "Notion & Markdown Export", icon: FileText, desc: "Export daily reflections and performance logs to Notion" },
+                { name: "Zapier & Webhooks Engine", icon: Zap, desc: "Trigger automated API webhooks upon habit completions" },
+                { name: "Spotify Focus Soundscapes", icon: Headphones, desc: "Sync ambient focus music with Focus Studio Pomodoros" },
+                { name: "IFTTT Smart Home Connect", icon: RefreshCw, desc: "Change smart bulb colors to signal deep focus sessions" },
+              ].map((item) => {
+                const ItemIcon = item.icon;
+                return (
                 <div
                   key={item.name}
-                  onClick={() => toast.info(`🔌 ${item.name}`, { description: "Integration connector planned for v2.0 release!" })}
+                  onClick={() => toast.info(item.name, { description: "Integration connector planned for v2.0 release." })}
                   className="border border-dashed border-border/80 rounded-2xl p-4 space-y-2 bg-surface/30 opacity-80 cursor-pointer hover:border-primary/40 transition-all"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="text-2xl">{item.icon}</span>
+                      <div className="w-8 h-8 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+                        <ItemIcon className="w-4 h-4" />
+                      </div>
                       <div className="text-xs font-extrabold text-foreground">{item.name}</div>
                     </div>
                     <span className="text-[9.5px] font-mono font-bold text-accent bg-accent/10 border border-accent/30 px-1.5 py-0.2 rounded-md">
@@ -998,7 +981,8 @@ const SettingsSection = ({ user }: { user: User }) => {
                   </div>
                   <p className="text-[11px] text-muted-foreground font-medium">{item.desc}</p>
                 </div>
-              ))}
+              );
+              })}
             </div>
           </motion.div>
         )}

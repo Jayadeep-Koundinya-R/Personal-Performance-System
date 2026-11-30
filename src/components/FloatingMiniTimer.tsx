@@ -17,15 +17,15 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Target } from "lucide-react";
+import { Target, Flame, Trees, Sprout, Leaf, Clock, Headphones, CloudRain, Waves, Radio, Sparkles, Pause, Play, GripVertical } from "lucide-react";
 import { useFocusTimer, useFocusTimerTick } from "@/hooks/use-focus-timer";
 
-function getGrowthStage(ratio: number): string {
-  if (ratio >= 1) return "🔥";
-  if (ratio >= 0.75) return "🌳";
-  if (ratio >= 0.5) return "🌿";
-  if (ratio >= 0.25) return "🌱";
-  return "⏱";
+function GrowthStageIcon({ ratio }: { ratio: number }) {
+  if (ratio >= 1) return <Flame className="w-4 h-4 text-pps-orange" />;
+  if (ratio >= 0.75) return <Trees className="w-4 h-4 text-emerald-500" />;
+  if (ratio >= 0.5) return <Leaf className="w-4 h-4 text-emerald-400" />;
+  if (ratio >= 0.25) return <Sprout className="w-4 h-4 text-lime-400" />;
+  return <Clock className="w-4 h-4 text-primary" />;
 }
 
 interface FloatingMiniTimerProps {
@@ -51,7 +51,7 @@ const FloatingMiniTimer = ({ activeSection, onNavigate }: FloatingMiniTimerProps
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 40, scale: 0.9 }}
           transition={{ type: "spring", stiffness: 400, damping: 30 }}
-          className="fixed bottom-6 right-20 sm:right-24 z-[999] select-none cursor-grab active:cursor-grabbing"
+          className="fixed bottom-36 right-4 md:bottom-6 md:right-24 z-[999] select-none cursor-grab active:cursor-grabbing"
           title="Drag to move timer anywhere on screen"
         >
           <div
@@ -69,12 +69,12 @@ const FloatingMiniTimer = ({ activeSection, onNavigate }: FloatingMiniTimerProps
             >
               {/* Drag Handle indicator */}
               <div className="text-muted-foreground/60 text-xs font-mono select-none px-0.5 cursor-grab active:cursor-grabbing" title="Drag me">
-                ⋮⋮
+                <GripVertical className="w-3.5 h-3.5" />
               </div>
 
               {/* Growth stage + pulsing indicator */}
-              <div className="relative flex-shrink-0">
-                <span className="text-lg">{getGrowthStage(tick.progressRatio)}</span>
+              <div className="relative flex-shrink-0 w-7 h-7 rounded-lg bg-surface border border-border/70 flex items-center justify-center">
+                <GrowthStageIcon ratio={tick.progressRatio} />
                 {timer.isRunning && (
                   <motion.div
                     animate={{ scale: [1, 1.5, 1], opacity: [1, 0.3, 1] }}
@@ -90,7 +90,7 @@ const FloatingMiniTimer = ({ activeSection, onNavigate }: FloatingMiniTimerProps
                   {timer.activeTaskName}
                 </div>
                 <div className="text-xs text-muted-foreground font-mono">
-                  {timer.TIMER_PRESETS[timer.timerMode].icon} {timer.TIMER_PRESETS[timer.timerMode].label}
+                  {timer.TIMER_PRESETS[timer.timerMode].label}
                 </div>
               </div>
 
@@ -111,7 +111,7 @@ const FloatingMiniTimer = ({ activeSection, onNavigate }: FloatingMiniTimerProps
                     : "bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25"
                 }`}
               >
-                {timer.isRunning ? "⏸" : "▶"}
+                {timer.isRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
               </button>
             </div>
 
@@ -155,25 +155,30 @@ const FloatingMiniTimer = ({ activeSection, onNavigate }: FloatingMiniTimerProps
 
                     {/* Ambient sound quick toggles */}
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] text-muted-foreground font-mono flex-shrink-0">🎧</span>
+                      <Headphones className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
                       {([
-                        { key: "rain" as const, label: "🌧️" },
-                        { key: "waves" as const, label: "🌊" },
-                        { key: "noise" as const, label: "📻" },
-                        { key: "binaural" as const, label: "🧘" },
-                      ]).map((snd) => (
-                        <button
-                          key={snd.key}
-                          onClick={() => timer.handleSoundToggle(snd.key)}
-                          className={`text-sm p-1.5 rounded-lg border transition-all cursor-pointer ${
-                            timer.activeSound === snd.key
-                              ? "bg-secondary/15 border-secondary/30 shadow-xs"
-                              : "bg-surface border-border/50 hover:border-primary/30"
-                          }`}
-                        >
-                          {snd.label}
-                        </button>
-                      ))}
+                        { key: "rain" as const, label: "Rain", icon: CloudRain },
+                        { key: "waves" as const, label: "Waves", icon: Waves },
+                        { key: "noise" as const, label: "Lo-Fi", icon: Radio },
+                        { key: "binaural" as const, label: "Alpha", icon: Sparkles },
+                      ]).map((snd) => {
+                        const SndIcon = snd.icon;
+                        return (
+                          <button
+                            key={snd.key}
+                            onClick={() => timer.handleSoundToggle(snd.key)}
+                            title={snd.label}
+                            aria-label={`Toggle ${snd.label} soundscape`}
+                            className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
+                              timer.activeSound === snd.key
+                                ? "bg-secondary/15 text-secondary border-secondary/30 shadow-xs"
+                                : "bg-surface text-muted-foreground border-border/50 hover:border-primary/30 hover:text-foreground"
+                            }`}
+                          >
+                            <SndIcon className="w-3.5 h-3.5" />
+                          </button>
+                        );
+                      })}
                       {timer.activeSound && (
                         <span className="text-[10px] text-pps-green font-mono font-bold animate-pulse ml-0.5">●</span>
                       )}

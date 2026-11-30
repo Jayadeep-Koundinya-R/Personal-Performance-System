@@ -38,11 +38,12 @@ export const ScreenFinalReview: React.FC<Props> = ({ state, updateState, onBack,
     return initial;
   });
 
-  // Keep state.customHabits in sync
+  // Keep state.customHabits in sync without causing infinite update loops
   useEffect(() => {
     const activeHabits = habits.filter((h) => enabledHabits[h.id]);
     updateState({ customHabits: activeHabits });
-  }, [habits, enabledHabits, updateState]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [habits, enabledHabits]);
 
   const handleTitleChange = (id: string, newTitle: string) => {
     setHabits((prev) =>

@@ -9,6 +9,7 @@ import {
   Plus,
   Check,
   ExternalLink,
+  Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -188,8 +189,9 @@ export const GroupDashboard: React.FC<GroupDashboardProps> = ({
       {pendingDue.length > 0 && (
         <div className="pt-2 border-t border-border/40 flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-mono font-extrabold uppercase text-primary">
-              ⚡ Quick Complete Study Habits:
+            <span className="text-[11px] font-mono font-extrabold uppercase text-primary flex items-center gap-1">
+              <Zap className="w-3 h-3" />
+              Quick Complete Study Habits:
             </span>
           </div>
 

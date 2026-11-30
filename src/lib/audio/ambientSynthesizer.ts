@@ -69,8 +69,8 @@ class AmbientSynthesizer {
         } catch {}
       }
       try {
-        if (node && "disconnect" in node && typeof (node as any).disconnect === "function") {
-          (node as any).disconnect();
+        if (node && typeof node === "object" && "disconnect" in node && typeof (node as AudioNode).disconnect === "function") {
+          (node as AudioNode).disconnect();
         }
       } catch {}
     });

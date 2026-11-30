@@ -1,5 +1,6 @@
 import React, { Component, ReactNode } from "react";
 import { AlertCircle, RefreshCw, Home } from "lucide-react";
+import { captureSentryException } from "@/lib/telemetry/sentry";
 
 interface Props {
   children: ReactNode;
@@ -24,6 +25,11 @@ export class SectionErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error(`🚨 [PPS SectionErrorBoundary] Error in section [${this.props.sectionName || "unknown"}]:`, error, errorInfo);
+    captureSentryException(error, {
+      boundary: "SectionErrorBoundary",
+      sectionName: this.props.sectionName || "unknown",
+      componentStack: errorInfo.componentStack,
+    });
   }
 
   handleRetry = () => {

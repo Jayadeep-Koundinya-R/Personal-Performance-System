@@ -1,4 +1,4 @@
-import { RefreshCw, X } from "lucide-react";
+import { RefreshCw, X, Zap } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { isNativeMobile } from "@/lib/native-notifications";
 import { useRegisterSW } from "virtual:pwa-register/react";
@@ -24,7 +24,7 @@ function PwaUpdatePromptInner() {
 
   return (
     <AnimatePresence>
-      <div className="fixed bottom-5 left-5 z-[99999] max-w-sm">
+      <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-5 left-4 right-4 md:left-5 md:right-auto md:max-w-sm z-[99999]">
         <motion.div
           initial={{ opacity: 0, y: 20, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -33,7 +33,7 @@ function PwaUpdatePromptInner() {
         >
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-primary/20 text-primary flex items-center justify-center font-bold text-lg flex-shrink-0">
-              ⚡
+              <Zap className="w-4 h-4" aria-hidden="true" />
             </div>
             <div>
               <div className="text-xs font-bold font-mono text-foreground">New Version Available</div>
@@ -43,18 +43,21 @@ function PwaUpdatePromptInner() {
 
           <div className="flex items-center gap-1.5 flex-shrink-0">
             <button
+              type="button"
               onClick={() => updateServiceWorker(true)}
-              className="bg-primary text-primary-foreground font-bold px-3 py-1.5 rounded-xl text-xs hover:opacity-90 transition-opacity flex items-center gap-1 cursor-pointer"
+              className="bg-primary text-primary-foreground font-bold px-3 py-2 min-h-[44px] rounded-xl text-xs hover:opacity-90 transition-opacity flex items-center gap-1 cursor-pointer"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
+              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Refresh</span>
             </button>
             <button
+              type="button"
               onClick={() => setNeedRefresh(false)}
-              className="text-muted-foreground hover:text-foreground p-1 rounded-lg hover:bg-surface cursor-pointer"
+              className="text-muted-foreground hover:text-foreground min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl hover:bg-surface cursor-pointer"
               title="Dismiss update prompt"
+              aria-label="Dismiss update prompt"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </motion.div>

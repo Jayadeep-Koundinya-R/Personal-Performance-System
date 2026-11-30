@@ -14,6 +14,14 @@ import {
   ChevronRight,
   Shield,
   Layers,
+  ChevronLeft,
+  ChevronDown,
+  Snowflake,
+  Sword,
+  Sprout,
+  Settings,
+  BellOff,
+  Target,
 } from "lucide-react";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { LevelWidget } from "@/components/dashboard/LevelWidget";
@@ -23,6 +31,8 @@ import { StickyNotesWidget } from "@/components/dashboard/StickyNotesWidget";
 import { Reminder } from "@/hooks/use-reminders";
 import { toast } from "sonner";
 import { isMicroCompleted } from "@/lib/dashboard/microHabits";
+import { FEATURE_FLAGS } from "@/config/features";
+import { formatLocalDate } from "@/lib/dashboard/recommendations";
 
 export interface DashboardCommandHubProps {
   completionRate: number;
@@ -73,12 +83,44 @@ export const DashboardCommandHub: React.FC<DashboardCommandHubProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<"stats" | "social" | "scratchpad">("stats");
   const [heatmapOffset, setHeatmapOffset] = useState<number>(0);
+  const [heatmapExpanded, setHeatmapExpanded] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("pps_heatmap_calendar_open") === "true";
+    } catch {
+      return false;
+    }
+  });
+  const toggleHeatmapExpanded = () => {
+    setHeatmapExpanded((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("pps_heatmap_calendar_open", String(next));
+      } catch {}
+      return next;
+    });
+  };
+  const [snoozedTimes, setSnoozedTimes] = useState<Record<string, string>>({});
+
+  const handleSnoozeReminder = (reminder: Reminder, offsetMinutes: number) => {
+    const [hh, mm] = (snoozedTimes[reminder.id] || reminder.time || "09:00").split(":").map(Number);
+    const total = ((hh || 0) * 60 + (mm || 0) + offsetMinutes) % 1440;
+    const nextHH = String(Math.floor(total / 60)).padStart(2, "0");
+    const nextMM = String(total % 60).padStart(2, "0");
+    const nextTime = `${nextHH}:${nextMM}`;
+    setSnoozedTimes((prev) => ({ ...prev, [reminder.id]: nextTime }));
+    setTimeout(() => {
+      toast.info(`Reminder: "${reminder.label}"`, {
+        description: `Snoozed alert (${formatTime12(nextTime)}) is now due.`,
+      });
+    }, offsetMinutes * 60 * 1000);
+    toast.success(`Snoozed "${reminder.label}" to ${formatTime12(nextTime)}`);
+  };
 
   // 1. Calculate Day-over-Day and Week-over-Week Trends
   const trend = useMemo(() => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayStr = yesterday.toISOString().split("T")[0];
+    const yesterdayStr = formatLocalDate(yesterday);
     const dueYesterday = habits.filter((h) => h.period === "Daily" || h.period === "Today");
     const doneYesterday = dueYesterday.filter((h) => (h.completedDates || []).includes(yesterdayStr));
     const yesterdayRate = dueYesterday.length > 0 ? Math.round((doneYesterday.length / dueYesterday.length) * 100) : 0;
@@ -91,7 +133,7 @@ export const DashboardCommandHub: React.FC<DashboardCommandHubProps> = ({
     for (let i = 7; i < 14; i++) {
       const d = new Date(now);
       d.setDate(d.getDate() - i);
-      const ds = d.toISOString().split("T")[0];
+      const ds = formatLocalDate(d);
       habits.forEach((h) => {
         if ((h.completedDates || []).includes(ds)) lastWeekPoints += 10;
       });
@@ -106,7 +148,7 @@ export const DashboardCommandHub: React.FC<DashboardCommandHubProps> = ({
     for (let i = 29 + endOffset; i >= endOffset; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
-      const ds = d.toISOString().split("T")[0];
+      const ds = formatLocalDate(d);
       let fullDone = 0;
       let microDone = 0;
       habits.forEach((h) => {
@@ -156,7 +198,9 @@ export const DashboardCommandHub: React.FC<DashboardCommandHubProps> = ({
               Command Hub & Ecosystem
             </h3>
             <p className="text-[11px] text-muted-foreground">
-              Secondary engines: Consistency, Study Squads, and Scratchpad
+              {FEATURE_FLAGS.ENABLE_VIDEO_ROOMS
+                ? "Secondary engines: Consistency, Study Squads, and Scratchpad"
+                : "Secondary engines: Consistency, Streaks, and Scratchpad"}
             </p>
           </div>
         </div>
@@ -175,17 +219,19 @@ export const DashboardCommandHub: React.FC<DashboardCommandHubProps> = ({
             <span>Consistency & Stats</span>
           </button>
 
-          <button
-            onClick={() => setActiveTab("social")}
-            className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
-              activeTab === "social"
-                ? "bg-primary text-primary-foreground shadow-xs font-black"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Users className="w-3.5 h-3.5" />
-            <span>Study Squad & Social</span>
-          </button>
+          {FEATURE_FLAGS.ENABLE_VIDEO_ROOMS && (
+            <button
+              onClick={() => setActiveTab("social")}
+              className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                activeTab === "social"
+                  ? "bg-primary text-primary-foreground shadow-xs font-black"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>Study Squad & Social</span>
+            </button>
+          )}
 
           <button
             onClick={() => setActiveTab("scratchpad")}
@@ -223,19 +269,19 @@ export const DashboardCommandHub: React.FC<DashboardCommandHubProps> = ({
               <StatCard
                 value={`${completionRate}%`}
                 label="Completion Rate"
-                icon="📊"
+                icon={<BarChart3 className="w-5 h-5 text-primary" />}
                 trend={<TrendBadge diff={trend.diff} suffix="%" />}
                 progress={completionRate}
                 variant="indigo"
                 onClick={() => onNavigate?.("analytics")}
               />
               <StatCard
-                value={`🔥 ${maxStreak}`}
+                value={String(maxStreak)}
                 label="Current Streak"
-                icon="⚡"
+                icon={<Flame className="w-5 h-5 text-pps-orange" />}
                 trend={
-                  <span className="text-[11px] font-semibold text-pps-orange font-mono">
-                    {maxStreak >= 7 ? "🏆 On fire!" : maxStreak > 0 ? "Keep pushing!" : "Start today!"}
+                  <span className="text-[11px] font-semibold text-pps-orange font-mono inline-flex items-center gap-1">
+                    {maxStreak >= 7 ? <><Award className="w-3 h-3" /> On fire!</> : maxStreak > 0 ? "Keep pushing!" : "Start today!"}
                   </span>
                 }
                 progress={Math.min(maxStreak * 10, 100)}
@@ -245,7 +291,7 @@ export const DashboardCommandHub: React.FC<DashboardCommandHubProps> = ({
               <StatCard
                 value={String(freezeCredits)}
                 label="Freeze Credits"
-                icon="🧊"
+                icon={<Snowflake className="w-5 h-5 text-secondary" />}
                 trend={
                   <span className="text-[11px] font-semibold text-secondary font-mono">
                     {freezeCredits > 3 ? "Well stocked" : freezeCredits > 0 ? "Use wisely" : "Earn more!"}
@@ -258,7 +304,7 @@ export const DashboardCommandHub: React.FC<DashboardCommandHubProps> = ({
               <StatCard
                 value={String(weeklyPoints)}
                 label="Points This Week"
-                icon="🎯"
+                icon={<Target className="w-5 h-5 text-pps-green" />}
                 trend={
                   <span
                     className={`text-[11px] font-semibold font-mono ${
@@ -279,10 +325,15 @@ export const DashboardCommandHub: React.FC<DashboardCommandHubProps> = ({
               />
             </div>
 
-            {/* 30-Day Activity Heatmap Grid */}
-            <div className="bg-card border border-border/80 rounded-2xl p-5 shadow-xs">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-3">
-                <h4 className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground font-semibold flex items-center gap-1.5">
+            {/* 30-Day Activity Heatmap Grid (Collapsible Calendar Dropdown) */}
+            <div className="bg-card border border-border/80 rounded-2xl shadow-xs overflow-hidden">
+              <button
+                type="button"
+                onClick={toggleHeatmapExpanded}
+                aria-expanded={heatmapExpanded}
+                className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-surface/60 transition-colors cursor-pointer"
+              >
+                <span className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground font-semibold flex items-center gap-1.5">
                   <Flame className="w-3.5 h-3.5 text-pps-orange" />
                   <span>30-Day Activity Heatmap</span>
                   {heatmapOffset > 0 && (
@@ -290,65 +341,89 @@ export const DashboardCommandHub: React.FC<DashboardCommandHubProps> = ({
                       -{heatmapOffset * 30}d
                     </span>
                   )}
-                </h4>
+                </span>
+                <span className="flex items-center gap-2 text-[10px] text-muted-foreground font-mono">
+                  <span>{heatmapDays.filter((d) => d.count > 0).length} active days</span>
+                  <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${heatmapExpanded ? "rotate-180" : ""}`} />
+                </span>
+              </button>
 
-                <div className="flex items-center gap-1.5">
-                  <button
-                    onClick={() => setHeatmapOffset((prev) => prev + 1)}
-                    className="text-[10px] text-muted-foreground hover:text-foreground bg-surface border border-border/80 px-2 py-0.5 rounded-lg cursor-pointer font-mono font-semibold transition-all hover:border-primary/40 shadow-2xs"
-                    title="View previous 30 days"
+              <AnimatePresence initial={false}>
+                {heatmapExpanded && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="overflow-hidden border-t border-border/60"
                   >
-                    ◀ Prev 30d
-                  </button>
-                  {heatmapOffset > 0 && (
-                    <button
-                      onClick={() => setHeatmapOffset((prev) => Math.max(0, prev - 1))}
-                      className="text-[10px] text-primary hover:text-primary-foreground bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-lg cursor-pointer font-mono font-semibold transition-all hover:bg-primary shadow-2xs"
-                      title="View recent 30 days"
-                    >
-                      Recent ▶
-                    </button>
-                  )}
-                  <span className="text-[10px] text-muted-foreground font-mono ml-0.5">
-                    {heatmapDays.filter((d) => d.count > 0).length} active days
-                  </span>
-                </div>
-              </div>
+                    <div className="p-4 sm:p-5">
+                      <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
+                        <span className="text-[10px] font-mono text-muted-foreground">
+                          Daily completion intensity
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setHeatmapOffset((prev) => prev + 1)}
+                            className="text-[10px] text-muted-foreground hover:text-foreground bg-surface border border-border/80 px-2 py-0.5 rounded-lg cursor-pointer font-mono font-semibold transition-all hover:border-primary/40 shadow-2xs inline-flex items-center gap-0.5"
+                            title="View previous 30 days"
+                          >
+                            <ChevronLeft className="w-3 h-3" />
+                            <span>Prev 30d</span>
+                          </button>
+                          {heatmapOffset > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setHeatmapOffset((prev) => Math.max(0, prev - 1))}
+                              className="text-[10px] text-primary hover:text-primary-foreground bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-lg cursor-pointer font-mono font-semibold transition-all hover:bg-primary shadow-2xs inline-flex items-center gap-0.5"
+                              title="View recent 30 days"
+                            >
+                              <span>Recent</span>
+                              <ChevronRight className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
 
-              <div className="grid grid-cols-6 sm:grid-cols-10 gap-1.5 mt-3">
-                {heatmapDays.map((d, i) => {
-                  let bgClass = "bg-surface/50 border border-border/40 text-muted-foreground";
-                  if (d.isMicroOnly) {
-                    bgClass = "bg-primary/15 text-primary/80 border border-dashed border-primary/35 font-normal";
-                  } else if (d.count >= 4) {
-                    bgClass = "bg-primary text-primary-foreground font-bold border border-primary/50 shadow-xs";
-                  } else if (d.count >= 2) {
-                    bgClass = "bg-primary/80 text-white border border-primary/40 font-semibold";
-                  } else if (d.count >= 1) {
-                    bgClass = "bg-primary/30 text-foreground border border-primary/30 font-medium";
-                  }
+                      <div className="grid grid-cols-6 sm:grid-cols-10 gap-1.5 mt-2">
+                        {heatmapDays.map((d, i) => {
+                          let bgClass = "bg-surface/50 border border-border/40 text-muted-foreground";
+                          if (d.isMicroOnly) {
+                            bgClass = "bg-primary/15 text-primary/80 border border-dashed border-primary/35 font-normal";
+                          } else if (d.count >= 4) {
+                            bgClass = "bg-primary text-primary-foreground font-bold border border-primary/50 shadow-xs";
+                          } else if (d.count >= 2) {
+                            bgClass = "bg-primary/80 text-white border border-primary/40 font-semibold";
+                          } else if (d.count >= 1) {
+                            bgClass = "bg-primary/30 text-foreground border border-primary/30 font-medium";
+                          }
 
-                  const titleText = d.isMicroOnly
-                    ? `${d.dateStr}: ${d.microDone} 2-min micro completion${d.microDone !== 1 ? "s" : ""} (streak protected, lighter state)`
-                    : `${d.dateStr}: ${d.count} completion${d.count !== 1 ? "s" : ""}${d.microDone > 0 ? ` (${d.microDone} micro)` : ""}`;
+                          const titleText = d.isMicroOnly
+                            ? `${d.dateStr}: ${d.microDone} 2-min micro completion${d.microDone !== 1 ? "s" : ""} (streak protected, lighter state)`
+                            : `${d.dateStr}: ${d.count} completion${d.count !== 1 ? "s" : ""}${d.microDone > 0 ? ` (${d.microDone} micro)` : ""}`;
 
-                  return (
-                    <motion.div
-                      key={d.dateStr}
-                      initial={{ opacity: 0, scale: 0.8 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ delay: i * 0.008 }}
-                      whileHover={{ scale: 1.15 }}
-                      title={titleText}
-                      className={`aspect-square rounded-lg flex flex-col items-center justify-center text-[10px] font-mono cursor-pointer transition-all ${bgClass} ${
-                        d.isToday ? "ring-2 ring-secondary" : ""
-                      }`}
-                    >
-                      <span>{d.dayNum}</span>
-                    </motion.div>
-                  );
-                })}
-              </div>
+                          return (
+                            <motion.div
+                              key={d.dateStr}
+                              initial={{ opacity: 0, scale: 0.8 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              transition={{ delay: i * 0.008 }}
+                              whileHover={{ scale: 1.15 }}
+                              title={titleText}
+                              className={`aspect-square rounded-lg flex flex-col items-center justify-center text-[10px] font-mono cursor-pointer transition-all ${bgClass} ${
+                                d.isToday ? "ring-2 ring-secondary" : ""
+                              }`}
+                            >
+                              <span>{d.dayNum}</span>
+                            </motion.div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             {/* Level Widget & Active Milestone Card (2 Col Grid) */}
@@ -361,8 +436,14 @@ export const DashboardCommandHub: React.FC<DashboardCommandHubProps> = ({
               </div>
 
               <div className="bg-card border border-border/80 rounded-2xl p-5 flex items-center gap-3.5 shadow-xs">
-                <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-2xl flex-shrink-0 shadow-xs">
-                  {maxStreak >= 7 ? "⚔️" : maxStreak >= 3 ? "🔥" : "🌱"}
+                <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center flex-shrink-0 shadow-xs">
+                  {maxStreak >= 7 ? (
+                    <Sword className="w-5 h-5 text-primary" />
+                  ) : maxStreak >= 3 ? (
+                    <Flame className="w-5 h-5 text-pps-orange" />
+                  ) : (
+                    <Sprout className="w-5 h-5 text-emerald-400" />
+                  )}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground font-semibold">
@@ -387,7 +468,7 @@ export const DashboardCommandHub: React.FC<DashboardCommandHubProps> = ({
         )}
 
         {/* TAB 2: Study Squad & Social */}
-        {activeTab === "social" && (
+        {FEATURE_FLAGS.ENABLE_VIDEO_ROOMS && activeTab === "social" && (
           <motion.div
             key="tab-social"
             initial={{ opacity: 0, y: 8 }}
@@ -405,8 +486,8 @@ export const DashboardCommandHub: React.FC<DashboardCommandHubProps> = ({
             {/* Study Squad Presence & Quick Action Banner */}
             <div className="bg-gradient-to-r from-primary/15 via-card to-accent/15 border border-primary/30 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary/20 border border-primary/40 flex items-center justify-center text-primary font-bold text-lg flex-shrink-0">
-                  👥
+                <div className="w-10 h-10 rounded-xl bg-primary/20 border border-primary/40 flex items-center justify-center text-primary font-bold flex-shrink-0">
+                  <Users className="w-5 h-5" />
                 </div>
                 <div>
                   <div className="text-xs font-black text-foreground">
@@ -462,13 +543,15 @@ export const DashboardCommandHub: React.FC<DashboardCommandHubProps> = ({
                     onClick={() => onNavigate?.("reminders")}
                     className="text-[10px] text-primary hover:underline font-mono font-semibold flex items-center gap-1 cursor-pointer"
                   >
-                    <span>⚙️ Manage</span>
+                    <Settings className="w-3 h-3" />
+                    <span>Manage</span>
                   </button>
                 </div>
 
                 {activeReminders.length === 0 ? (
-                  <div className="text-center py-4 text-muted-foreground text-xs font-mono">
-                    🔕 No active reminders scheduled
+                  <div className="text-center py-4 text-muted-foreground text-xs font-mono flex items-center justify-center gap-1.5">
+                    <BellOff className="w-3.5 h-3.5" />
+                    <span>No active reminders scheduled</span>
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -480,23 +563,28 @@ export const DashboardCommandHub: React.FC<DashboardCommandHubProps> = ({
                         <div className="flex items-center justify-between">
                           <span className="font-semibold text-foreground truncate pr-2">{r.label}</span>
                           <span className="text-[11px] font-mono text-secondary font-bold flex-shrink-0">
-                            {formatTime12(r.time)}
+                            {formatTime12(snoozedTimes[r.id] || r.time)}
+                            {snoozedTimes[r.id] ? " (snoozed)" : ""}
                           </span>
                         </div>
                         <div className="flex items-center justify-between text-[10px] pt-1 border-t border-border/40 text-muted-foreground font-mono">
                           <span>{r.repeat}</span>
                           <div className="flex items-center gap-1">
                             <button
-                              onClick={() => toast.info(`Snoozed "${r.label}" for +30m! 💤`)}
-                              className="px-1.5 py-0.5 rounded bg-surface border border-border hover:border-primary/40 text-muted-foreground hover:text-foreground cursor-pointer"
+                              type="button"
+                              onClick={() => handleSnoozeReminder(r, 30)}
+                              className="px-1.5 py-0.5 rounded bg-surface border border-border hover:border-primary/40 text-muted-foreground hover:text-foreground cursor-pointer inline-flex items-center gap-1"
                             >
-                              💤 +30m
+                              <Clock className="w-2.5 h-2.5" />
+                              <span>+30m</span>
                             </button>
                             <button
-                              onClick={() => toast.info(`Snoozed "${r.label}" for +1h! 💤`)}
-                              className="px-1.5 py-0.5 rounded bg-surface border border-border hover:border-primary/40 text-muted-foreground hover:text-foreground cursor-pointer"
+                              type="button"
+                              onClick={() => handleSnoozeReminder(r, 60)}
+                              className="px-1.5 py-0.5 rounded bg-surface border border-border hover:border-primary/40 text-muted-foreground hover:text-foreground cursor-pointer inline-flex items-center gap-1"
                             >
-                              💤 +1h
+                              <Clock className="w-2.5 h-2.5" />
+                              <span>+1h</span>
                             </button>
                           </div>
                         </div>

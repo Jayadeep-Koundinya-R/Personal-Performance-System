@@ -303,7 +303,7 @@ export default function SocialSection() {
       streak,
       xp: totalXP,
       isYou: true,
-      badges: ["⚡ Live Account", "🔥 Active Streak"],
+      badges: ["Live Account", "Active Streak"],
     };
 
     // Include other real registered users if present in database
@@ -717,8 +717,8 @@ export default function SocialSection() {
 
           {activities.length === 0 ? (
             <div className="p-8 rounded-3xl bg-card border border-border/80 text-center space-y-4 shadow-xl">
-              <div className="w-12 h-12 mx-auto rounded-3xl bg-primary/10 border border-primary/20 flex items-center justify-center text-2xl">
-                ⚡
+              <div className="w-12 h-12 mx-auto rounded-3xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+                <Zap className="w-6 h-6 text-primary" />
               </div>
               <div>
                 <h3 className="text-sm font-bold text-foreground">Your Squad Activity Wall</h3>
@@ -730,7 +730,7 @@ export default function SocialSection() {
               <div className="p-4 rounded-2xl bg-surface/50 border border-border/60 text-left space-y-2 max-w-md mx-auto">
                 <div className="text-[11px] font-mono font-bold text-primary uppercase">Your Active Milestones:</div>
                 <div className="flex items-center gap-2 text-xs text-foreground font-semibold">
-                  <span>🔥</span>
+                  <Flame className="w-3 h-3 text-pps-orange" />
                   <span>{streak > 0 ? `${streak}-day streak active` : "Start today's first habit streak"}</span>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-foreground font-semibold">

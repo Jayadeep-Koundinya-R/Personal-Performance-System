@@ -78,10 +78,11 @@ export interface VayuAutonomousState {
 export interface VayuNaturalInputResult {
   matchedBlockId?: string;
   matchedHabitId?: string;
-  action: "completed_block" | "completed_habit" | "plan_created" | "schedule_rebalanced" | "start_sprint" | "clarification_needed";
+  action: "completed_block" | "completed_habit" | "task_completed" | "plan_created" | "schedule_rebalanced" | "start_sprint" | "clarification_needed";
   completionPercentage: number;
   feedback: string;
   xpAwarded: number;
   suggestedDurationMinutes?: number;
+  targetHabitName?: string;
 }
 

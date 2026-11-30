@@ -27,7 +27,7 @@ export function useLifecycleNudges(): LifecycleNudge | null {
         return {
           id: "guest_trial_ending",
           type: "trial_ending",
-          icon: "⏰",
+          icon: "clock",
           title: "Guest Trial Ending Soon",
           message: "Create a free account to permanently save your habits, streak history, and earned XP!",
           ctaText: "Save My Progress Now →",
@@ -40,7 +40,7 @@ export function useLifecycleNudges(): LifecycleNudge | null {
         return {
           id: "guest_milestone_day3",
           type: "milestone",
-          icon: "🔥",
+          icon: "flame",
           title: "3-Day Consistency Streak!",
           message: "Great work building daily momentum. Create an account to compete on global leaderboards!",
           ctaText: "Create Account",
@@ -53,7 +53,7 @@ export function useLifecycleNudges(): LifecycleNudge | null {
         return {
           id: "guest_welcome",
           type: "welcome",
-          icon: "🌱",
+          icon: "sprout",
           title: "Welcome to PPS Demo Mode",
           message: "Explore Focus Studio, streak tracking, and daily reflections. All your data will migrate seamlessly on signup.",
           ctaText: "Create Account Anytime",

@@ -33,7 +33,7 @@ jobs:
         run: npm run lint
 
       - name: TypeScript Type Integrity
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       - name: Run Unit & Regression Tests
         run: npm test -- --run

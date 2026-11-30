@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, ArrowRight, User, Users, UserPlus, GraduationCap, Copy, Check, Sparkles, Lock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, User, Users, UserPlus, GraduationCap, Copy, Check, Sparkles, Lock, MessageCircle } from 'lucide-react';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { shareViaWhatsApp } from '@/lib/social/whatsappInvite';
 
@@ -160,7 +160,7 @@ export const ScreenSocialBridge: React.FC<Props> = ({ state, updateState, onBack
                 size="sm"
                 className="gap-1.5 bg-emerald-600/10 border-emerald-500/40 text-emerald-500 hover:bg-emerald-600/20 font-bold"
               >
-                <span>📲</span>
+                <MessageCircle className="w-3.5 h-3.5" />
                 <span>WhatsApp Invite</span>
               </Button>
             </div>

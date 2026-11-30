@@ -35,6 +35,8 @@ const ResetPasswordPage = () => {
   const [message, setMessage] = useState<{ text: string; type: "error" | "success" } | null>(null);
   const [isRecovery, setIsRecovery] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
 
   useEffect(() => {
     // Check for recovery token in URL hash
@@ -47,23 +49,31 @@ const ResetPasswordPage = () => {
   const pwStrength = getPasswordStrength(password);
 
   const handleReset = async () => {
+    setPasswordError(null);
+    setConfirmError(null);
     if (!password || !confirm) {
       setMessage({ text: "Please fill in both fields.", type: "error" });
+      if (!password) setPasswordError("Password is required.");
+      if (!confirm) setConfirmError("Confirm password is required.");
       return;
     }
     if (password.length < 8) {
+      setPasswordError("Password must be at least 8 characters.");
       setMessage({ text: "Password must be at least 8 characters long.", type: "error" });
       return;
     }
     if (!/[A-Z]/.test(password)) {
+      setPasswordError("Password must contain at least 1 uppercase letter.");
       setMessage({ text: "Password must contain at least 1 uppercase letter.", type: "error" });
       return;
     }
     if (!/[0-9]/.test(password)) {
+      setPasswordError("Password must contain at least 1 number.");
       setMessage({ text: "Password must contain at least 1 number.", type: "error" });
       return;
     }
     if (password !== confirm) {
+      setConfirmError("Passwords do not match.");
       setMessage({ text: "Passwords do not match.", type: "error" });
       return;
     }
@@ -73,6 +83,7 @@ const ResetPasswordPage = () => {
     setSubmitting(false);
 
     if (error) {
+      setPasswordError(error);
       setMessage({ text: error, type: "error" });
       toast.error(error);
     } else {
@@ -168,22 +179,33 @@ const ResetPasswordPage = () => {
               </label>
               <div className="relative">
                 <input
+                  id="reset-new-password"
                   type={showPassword ? "text" : "password"}
-                  placeholder="Min 6 characters"
+                  placeholder="Min 8 characters, 1 uppercase, 1 number"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setPasswordError(null);
+                  }}
+                  required
+                  autoComplete="new-password"
+                  aria-invalid={!!passwordError}
                   className="bg-surface/80 border border-border/80 pl-3.5 pr-10 py-2.5 rounded-xl text-foreground text-xs font-mono outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all w-full"
                 />
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground h-7 w-7 p-0"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </Button>
               </div>
+              {passwordError && (
+                <span className="text-[10px] text-destructive font-bold mt-1 block">{passwordError}</span>
+              )}
 
               {/* Password Strength Meter Bar */}
               {password && (
@@ -198,27 +220,38 @@ const ResetPasswordPage = () => {
 
             {/* Confirm Password */}
             <div className="space-y-1.5">
-              <label className="text-[11px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+              <label htmlFor="reset-confirm-password" className="text-[11px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
                 Confirm Password
               </label>
               <div className="relative">
                 <input
+                  id="reset-confirm-password"
                   type={showConfirm ? "text" : "password"}
                   placeholder="Repeat new password"
                   value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
+                  onChange={(e) => {
+                    setConfirm(e.target.value);
+                    setConfirmError(null);
+                  }}
+                  required
+                  autoComplete="new-password"
+                  aria-invalid={!!confirmError}
                   className="bg-surface/80 border border-border/80 pl-3.5 pr-10 py-2.5 rounded-xl text-foreground text-xs font-mono outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all w-full"
                 />
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
+                  aria-label={showConfirm ? "Hide confirm password" : "Show confirm password"}
                   onClick={() => setShowConfirm(!showConfirm)}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground h-7 w-7 p-0"
                 >
                   {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </Button>
               </div>
+              {confirmError && (
+                <span className="text-[10px] text-destructive font-bold mt-1 block">{confirmError}</span>
+              )}
             </div>
 
             <Button

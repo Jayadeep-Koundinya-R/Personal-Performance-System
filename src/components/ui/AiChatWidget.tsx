@@ -1,5 +1,5 @@
 /*
-  🤖 AI Performance Coach — Phase 2 Pro Engine with Conversation Memory
+  AI Performance Coach — Phase 2 Pro Engine with Conversation Memory
   
   Architecture:
   - Intent Classifier (src/lib/ai/intentClassifier.ts) identifies user intent
@@ -37,7 +37,7 @@ import {
   setActivePersonaId,
   type CoachPersonaId,
 } from "@/lib/ai/coachPersonas";
-import { Sparkles, Trash2, X, Send, Zap, Plus, Shield, Bell, Clock, CheckCircle2, Bot } from "lucide-react";
+import { Sparkles, Trash2, X, Send, Zap, Plus, Shield, Bell, Clock, CheckCircle2, Bot, Flame, Wind, Leaf } from "lucide-react";
 import { toast } from "sonner";
 
 /**
@@ -116,7 +116,7 @@ export default function AiChatWidget() {
           toast.error(err);
           return;
         }
-        toast.success(`✨ Created habit "${p.name}"!`);
+        toast.success(`Created habit "${p.name}"!`);
       } else if (action.actionType === "FREEZE_STREAK") {
         const p = action.parameters;
         if (p.habitId) {
@@ -141,7 +141,7 @@ export default function AiChatWidget() {
           toast.error(err);
           return;
         }
-        toast.success(`⏰ ${p.deliveryType === "alarm" ? "Alarm" : "Reminder"} scheduled for ${p.displayTime}!`);
+        toast.success(`${p.deliveryType === "alarm" ? "Alarm" : "Reminder"} scheduled for ${p.displayTime}!`);
       } else if (action.actionType === "START_FOCUS_TIMER") {
         const p = action.parameters;
         if (p.habitName) setActiveTaskName(p.habitName);
@@ -252,14 +252,14 @@ export default function AiChatWidget() {
   };
 
   const quickPrompts = [
-    "Add habit: Read 20 pages at 9 PM 📖",
-    "Start 25m focus timer 🎯",
-    "Set alarm for 7:00 AM ⏰",
-    "Freeze my streak 🛡️",
-    "Daily Audit 📋",
-    "Roast my performance 🔥",
-    "Motivate me 💪",
-    "Help ❓",
+    "Add habit: Read 20 pages at 9 PM",
+    "Start 25m focus timer",
+    "Set alarm for 7:00 AM",
+    "Freeze my streak",
+    "Daily Audit",
+    "Roast my performance",
+    "Motivate me",
+    "Help",
   ];
 
   return (
@@ -302,18 +302,22 @@ export default function AiChatWidget() {
               </div>
               <div className="flex items-center gap-1">
                 <button
+                  type="button"
                   onClick={handleClearChat}
                   title="Clear Chat History"
+                  aria-label="Clear Chat History"
                   className="text-muted-foreground hover:text-destructive p-1.5 rounded-xl hover:bg-surface transition-colors cursor-pointer"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 className="w-4 h-4" aria-hidden="true" />
                 </button>
                 <button
+                  type="button"
                   onClick={() => setIsOpen(false)}
                   title="Close Coach"
+                  aria-label="Close Coach"
                   className="text-muted-foreground hover:text-foreground p-1.5 rounded-xl hover:bg-surface transition-colors cursor-pointer"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -327,6 +331,7 @@ export default function AiChatWidget() {
                 {(['agni_fire', 'vayu_flow', 'prana_calm'] as CoachPersonaId[]).map((pId) => {
                   const p = COACH_PERSONAS[pId];
                   const isActive = currentPersona === pId;
+                  const PersonaIcon = pId === "agni_fire" ? Flame : pId === "prana_calm" ? Leaf : Wind;
                   return (
                     <button
                       key={pId}
@@ -345,7 +350,7 @@ export default function AiChatWidget() {
                       }`}
                       title={p.tagline}
                     >
-                      <span>{p.avatar}</span>
+                      <PersonaIcon className="w-3 h-3 shrink-0" />
                       <span>{p.name.split(' ')[0]}</span>
                     </button>
                   );
@@ -387,7 +392,7 @@ export default function AiChatWidget() {
                               }}
                               className="w-full text-left text-[11px] font-extrabold bg-primary/15 text-primary border border-primary/30 px-3 py-1.5 rounded-xl hover:bg-primary hover:text-primary-foreground transition-all cursor-pointer flex items-center justify-between"
                             >
-                              <span>✓ Complete "{h.name}"</span>
+                              <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 shrink-0" /><span>Complete "{h.name}"</span></span>
                               <span>+10 XP</span>
                             </button>
                           ))}

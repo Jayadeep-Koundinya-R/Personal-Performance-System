@@ -16,16 +16,29 @@ interface SubscriptionContextType {
 
 const SubscriptionContext = createContext<SubscriptionContextType | null>(null);
 
+function hasActiveProSandbox(): boolean {
+  try {
+    if (import.meta.env.DEV && localStorage.getItem("pps_dev_preview_tier") === "pro") return true;
+    const until = localStorage.getItem("pps_pro_sandbox_until");
+    if (until && new Date(until).getTime() > Date.now()) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export function SubscriptionProvider({ children, userId, isGuest }: { children: ReactNode; userId?: string; isGuest?: boolean }) {
-  const [plan, setPlan] = useState<PlanTier>("free");
+  const parentSubscription = useContext(SubscriptionContext);
+  const [plan, setPlan] = useState<PlanTier>(() => (hasActiveProSandbox() ? "pro" : "free"));
   const [loading, setLoading] = useState(true);
   const [currentPeriodEnd, setCurrentPeriodEnd] = useState<string | null>(null);
 
   const isGuestUser = isGuest || !userId || userId === "guest_local" || userId.startsWith("guest");
 
   const refresh = useCallback(async () => {
+    const sandboxActive = hasActiveProSandbox();
     if (isGuestUser || !userId) {
-      setPlan("free");
+      setPlan(sandboxActive ? "pro" : "free");
       setLoading(false);
       return;
     }
@@ -46,17 +59,27 @@ export function SubscriptionProvider({ children, userId, isGuest }: { children: 
           .select("plan_tier")
           .eq("user_id", userId)
           .maybeSingle();
-        setPlan(profile?.plan_tier === "pro" ? "pro" : "free");
+        const serverPro = profile?.plan_tier === "pro";
+        setPlan(serverPro || sandboxActive ? "pro" : "free");
         setCurrentPeriodEnd(null);
       }
     } catch {
-      setPlan("free");
+      setPlan(sandboxActive ? "pro" : "free");
     }
     setLoading(false);
   }, [userId, isGuestUser]);
 
   useEffect(() => {
     refresh();
+    const onPlanChange = () => {
+      refresh();
+    };
+    window.addEventListener("pps_plan_change", onPlanChange);
+    window.addEventListener("storage", onPlanChange);
+    return () => {
+      window.removeEventListener("pps_plan_change", onPlanChange);
+      window.removeEventListener("storage", onPlanChange);
+    };
   }, [refresh]);
 
   const startCheckout = useCallback(async (
@@ -154,6 +177,10 @@ export function SubscriptionProvider({ children, userId, isGuest }: { children: 
       return err?.message;
     }
   }, [isGuestUser, userId]);
+
+  if (parentSubscription && !userId) {
+    return <>{children}</>;
+  }
 
   const tier = plan;
   return (

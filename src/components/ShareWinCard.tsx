@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { useSubscription } from "@/hooks/use-subscription";
-import { Share2, Trophy, Sparkles, Download, Copy } from "lucide-react";
+import { Share2, Trophy, Sparkles, Download, Copy, Award, Zap, Flame } from "lucide-react";
 import { toast } from "sonner";
 
 interface ShareWinCardProps {
@@ -14,10 +14,10 @@ export default function ShareWinCard({ streak, level, name }: ShareWinCardProps)
   const { limits } = useSubscription();
 
   const displayName = name || "Performance Master";
-  const milestone = streak >= 30 ? "30-Day Legend Streak 🔥" : streak >= 7 ? "7-Day Unbroken Streak 🔥" : `Level ${level} Explorer ⭐`;
+  const milestone = streak >= 30 ? "30-Day Legend Streak" : streak >= 7 ? "7-Day Unbroken Streak" : `Level ${level} Explorer`;
 
   const copyText = async () => {
-    const text = `🔥 ${displayName} reached ${milestone} on PPS — Personal Performance System!`;
+    const text = `${displayName} reached ${milestone} on PPS — Personal Performance System!`;
     await navigator.clipboard.writeText(text);
     toast.success("Copied milestone summary to clipboard!");
   };
@@ -27,7 +27,8 @@ export default function ShareWinCard({ streak, level, name }: ShareWinCardProps)
       <div className="flex items-center justify-between border-b border-border/40 pb-3">
         <div>
           <h3 className="text-sm font-extrabold text-foreground uppercase font-mono tracking-wider flex items-center gap-2">
-            <span>🎴 Milestone Share Card</span>
+            <Award className="w-4 h-4 text-primary" />
+            <span>Milestone Share Card</span>
           </h3>
           <p className="text-xs text-slate-300 font-medium mt-0.5">
             Share your habit accomplishments on social media or with friends
@@ -54,12 +55,14 @@ export default function ShareWinCard({ streak, level, name }: ShareWinCardProps)
 
         <div className="text-2xl font-extrabold text-foreground tracking-tight">{displayName}</div>
 
-        <div className="inline-block bg-pps-orange/20 text-pps-orange border border-pps-orange/40 text-lg font-mono font-extrabold px-4 py-1.5 rounded-full shadow-xs">
-          {milestone}
+        <div className="inline-flex items-center gap-2 bg-pps-orange/20 text-pps-orange border border-pps-orange/40 text-lg font-mono font-extrabold px-4 py-1.5 rounded-full shadow-xs">
+          <Flame className="w-5 h-5" />
+          <span>{milestone}</span>
         </div>
 
-        <div className="text-xs text-slate-300 font-mono font-medium pt-2 border-t border-white/10">
-          ⚡ Personal Performance System • Jayadeep Koundinya R
+        <div className="text-xs text-slate-300 font-mono font-medium pt-2 border-t border-white/10 flex items-center justify-center gap-1.5">
+          <Zap className="w-3.5 h-3.5 text-amber-400" />
+          <span>Personal Performance System • Jayadeep Koundinya R</span>
         </div>
       </div>
     </div>

@@ -70,7 +70,7 @@ export function useVoiceCommands(
         setTranscript("");
         recognition.start();
         setIsListening(true);
-        toast.info("🎙️ Listening for voice command...");
+        toast.info("Listening for voice command...");
       } catch (err) {
         console.error("Failed to start recognition:", err);
       }

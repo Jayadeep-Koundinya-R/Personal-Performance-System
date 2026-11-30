@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Habit } from "@/hooks/use-habits";
+import { getTodayStr as getLocalTodayStr } from "@/lib/dashboard/recommendations";
 import { toast } from "sonner";
 
 export interface Notification {
@@ -90,7 +91,7 @@ export function NotificationProvider({
         type: n.type as Notification["type"],
         title: n.title,
         message: n.message,
-        icon: n.icon || "🔔",
+        icon: n.icon || "bell",
         time: formatTime(n.created_at),
         read: Boolean(n.read),
       }));
@@ -155,7 +156,7 @@ export function NotificationProvider({
 
   // Check habits due today — with strict deduplication
   useEffect(() => {
-    const todayStr = new Date().toISOString().split("T")[0];
+    const todayStr = getLocalTodayStr();
     const lastCheckKey = `pps_notif_check_${userEmail || "guest"}`;
     const lastCheck = localStorage.getItem(lastCheckKey);
     if (lastCheck === todayStr || habits.length === 0) return;
@@ -179,7 +180,7 @@ export function NotificationProvider({
           type: "reminder",
           title: "Habits waiting today!",
           message: `You have ${dueToday.length} habit${dueToday.length > 1 ? "s" : ""} to complete today.`,
-          icon: "📋",
+          icon: "clipboard",
         });
       }
       try {

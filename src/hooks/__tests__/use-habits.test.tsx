@@ -43,8 +43,8 @@ describe("useHabits Hook", () => {
     const { result } = renderHook(() => useHabits(), { wrapper });
 
     expect(result.current.habits.length).toBe(3);
-    expect(result.current.habits[0].name).toContain("Hydrate");
-    expect(result.current.habits[1].name).toContain("Deep Work");
+    expect(result.current.habits[0].name).toContain("Drink water");
+    expect(result.current.habits[1].name).toContain("Read 20 min");
   });
 
   it("does NOT inject starter habits for an existing guest who deleted all habits (saved is '[]')", () => {

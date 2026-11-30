@@ -114,7 +114,7 @@ describe("🌬️ Vayu UI Components (HUD Banner & Flow Studio)", () => {
         />
       );
 
-      expect(screen.getByText(/Schedule running behind\? Zero guilt/i)).toBeInTheDocument();
+      expect(screen.getByText(/Schedule running behind/i)).toBeInTheDocument();
       const rebalanceBtn = screen.getByRole("button", { name: /Slide Schedule Forward/i });
       fireEvent.click(rebalanceBtn);
       expect(mockOnRebalance).toHaveBeenCalledTimes(1);

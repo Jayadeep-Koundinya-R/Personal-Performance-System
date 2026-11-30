@@ -95,6 +95,59 @@ class FeedbackSoundEngine {
       // Audio context autoplay or device restriction
     }
   }
+
+  // Energetic rising sweep for launching focus sprints
+  public playSprintLaunch() {
+    if (this.isMuted) return;
+    try {
+      this.initContext();
+      if (!this.ctx) return;
+
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(392.0, this.ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(783.99, this.ctx.currentTime + 0.14);
+
+      gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.18);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + 0.19);
+    } catch {
+      // Audio context autoplay or device restriction
+    }
+  }
+
+  // Fanfare arpeggio for level-up / Pro unlock moments
+  public playLevelUp() {
+    if (this.isMuted) return;
+    try {
+      this.initContext();
+      if (!this.ctx) return;
+
+      const freqs = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+      freqs.forEach((f, idx) => {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        const t0 = this.ctx.currentTime + idx * 0.055;
+        osc.frequency.setValueAtTime(f, t0);
+        gain.gain.setValueAtTime(0, t0);
+        gain.gain.linearRampToValueAtTime(0.09, t0 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.35);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.36);
+      });
+    } catch {
+      // Audio context autoplay or device restriction
+    }
+  }
 }
 
 export const feedbackSounds = new FeedbackSoundEngine();

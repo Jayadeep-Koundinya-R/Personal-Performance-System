@@ -1,5 +1,5 @@
 /**
- * 📚 Syllabus-to-Habit Decomposition Engine
+ * Syllabus-to-Habit Decomposition Engine
  *
  * Deconstructs monolithic syllabi, exam roadmaps, or course modules
  * into structured 15/30-day sequential habit tracks with spaced repetition.
@@ -34,7 +34,7 @@ export const CURATED_BLUEPRINTS: SyllabusBlueprint[] = [
     id: 'gate_cse',
     title: 'GATE CSE (Core CS Modules)',
     category: 'Exams',
-    icon: '🎓',
+    icon: 'graduation',
     description: 'Operating Systems, Algorithms, DBMS, Networks, and Discrete Mathematics structured for high-yield recall.',
     modules: [
       {
@@ -83,7 +83,7 @@ export const CURATED_BLUEPRINTS: SyllabusBlueprint[] = [
     id: 'leetcode_75',
     title: 'LeetCode 75 (Interview Coding)',
     category: 'Coding',
-    icon: '💻',
+    icon: 'laptop',
     description: 'Systematic progression covering the top 75 essential algorithmic coding patterns for tech interviews.',
     modules: [
       {
@@ -130,7 +130,7 @@ export const CURATED_BLUEPRINTS: SyllabusBlueprint[] = [
     id: 'upsc_gs',
     title: 'UPSC / Civil Services Foundation',
     category: 'Studies',
-    icon: '🏛️',
+    icon: 'landmark',
     description: 'Core General Studies: Indian Polity, Modern History, Macroeconomics & Ecology.',
     modules: [
       {
@@ -167,7 +167,7 @@ export const CURATED_BLUEPRINTS: SyllabusBlueprint[] = [
     id: 'fullstack_web',
     title: 'Full-Stack Modern Engineering',
     category: 'Coding',
-    icon: '🚀',
+    icon: 'rocket',
     description: 'Modern TypeScript, React 19, Node.js, PostgreSQL, WebSockets & Distributed System Basics.',
     modules: [
       {
@@ -268,7 +268,7 @@ export function decomposeIntoDailySequence(
       sequence.push({
         day,
         dateStr,
-        topic: `⚡ Spaced Repetition Review: Retest & Solidify (${priorTopics || 'Recent Modules'})`,
+        topic: `Spaced Repetition Review: Retest & Solidify (${priorTopics || 'Recent Modules'})`,
         module: moduleName,
         durationMinutes: 30,
         timeBlock: 'morning',

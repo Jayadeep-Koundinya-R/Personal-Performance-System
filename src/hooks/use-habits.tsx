@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from "react";
+import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useUserSettings } from "@/hooks/use-user-settings";
@@ -21,6 +21,7 @@ import {
 } from "@/lib/habits/agniEngine";
 import { playHabitCompletionSound, audioEngine } from "@/lib/audio";
 import { enqueueOfflineMutation, flushOfflineQueue, initOfflineSyncListener } from "@/lib/sync/offlineQueue";
+import { formatLocalDate, getTodayStr as getLocalTodayStr } from "@/lib/dashboard/recommendations";
 
 export { canLogRestDay, canLogMicroHabit, isWithinCircadianWindow };
 
@@ -56,6 +57,8 @@ export interface Habit {
 interface HabitsContextType {
   habits: Habit[];
   loading: boolean;
+  error: string | null;
+  retryFetchHabits: () => Promise<void>;
   addHabit: (
     name: string,
     category: string,
@@ -74,7 +77,7 @@ interface HabitsContextType {
   ) => Promise<string | null>;
   deleteHabit: (id: string) => Promise<void>;
   updateHabit: (id: string, updates: Partial<Habit>) => Promise<void>;
-  toggleCompletion: (id: string, targetDateStr?: string, forceBypass?: boolean) => Promise<void>;
+  toggleCompletion: (id: string, targetDateStr?: string, forceBypass?: boolean, suppressToast?: boolean) => Promise<void>;
   completeHabit: (id: string, completionType?: "full" | "micro" | "rest", targetDateStr?: string) => Promise<void>;
   markAllDone: () => Promise<void>;
   useStreakFreeze: (habitId: string) => Promise<string | null>;
@@ -93,7 +96,7 @@ interface HabitsContextType {
 }
 
 function getTodayStr(): string {
-  return new Date().toISOString().split("T")[0];
+  return getLocalTodayStr();
 }
 
 function getToday(): Date {
@@ -148,6 +151,7 @@ export function HabitsProvider({
 }) {
   const [habits, setHabits] = useState<Habit[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [autoChecked, setAutoChecked] = useState(false);
   const { settings, loading: settingsLoading } = useUserSettings();
   const isGuest = isGuestProp || !userId || userId === "guest_local" || userId.startsWith("guest") || userId.startsWith("local_");
@@ -155,13 +159,15 @@ export function HabitsProvider({
   const fetchHabits = useCallback(async () => {
     if (isGuest || !userId || userId === "guest_local" || userId.startsWith("guest") || userId.startsWith("local_")) return;
     setLoading(true);
+    setError(null);
+    try {
     const { data: habitsData, error } = await supabase
       .from("habits")
       .select("*")
       .eq("user_id", userId)
       .order("created_at", { ascending: true });
 
-    if (error) { console.error("Failed to load habits:", error); setLoading(false); return; }
+    if (error) { console.error("Failed to load habits:", error); setError(error.message || "Unable to load your cloud habits. Check your connection and retry."); return; }
 
     const habitIds = (habitsData || []).map(h => h.id);
     let completionsData: any[] = [];
@@ -202,7 +208,12 @@ export function HabitsProvider({
       };
     });
     setHabits(mapped);
-    setLoading(false);
+    } catch (err) {
+      console.error("Failed to load habits:", err);
+      setError(err instanceof Error ? err.message : "Unable to load your cloud habits. Check your connection and retry.");
+    } finally {
+      setLoading(false);
+    }
   }, [userId, isGuest]);
 
   // Load habits from database or localStorage
@@ -214,7 +225,7 @@ export function HabitsProvider({
           const defaultHabits: Habit[] = [
             {
               id: "demo-1",
-              name: "Hydrate & Drink Water 💧",
+              name: "Drink water",
               category: "Health",
               priority: "High",
               period: "Daily",
@@ -224,10 +235,25 @@ export function HabitsProvider({
               lastCompletedDate: null,
               freezeCredits: 2,
               color: "indigo",
+              requires_focus_timer: false,
             },
             {
               id: "demo-2",
-              name: "25-Min Deep Work Sprint",
+              name: "Read 20 min",
+              category: "Learning",
+              priority: "Medium",
+              period: "Daily",
+              dueDate: new Date().toISOString(),
+              completedDates: [],
+              streak: 2,
+              lastCompletedDate: null,
+              freezeCredits: 2,
+              color: "emerald",
+              requires_focus_timer: false,
+            },
+            {
+              id: "demo-3",
+              name: "Focus sprint 25m",
               category: "Productivity",
               priority: "High",
               period: "Daily",
@@ -237,25 +263,8 @@ export function HabitsProvider({
               lastCompletedDate: null,
               freezeCredits: 2,
               color: "sky",
-              requires_focus_timer: true,
+              requires_focus_timer: false,
               focus_duration_minutes: 25,
-              window_start: "08:00",
-              window_end: "18:00",
-            },
-            {
-              id: "demo-3",
-              name: "Read 10 Pages of Growth",
-              category: "Mindset",
-              priority: "Medium",
-              period: "Daily",
-              dueDate: new Date().toISOString(),
-              completedDates: [],
-              streak: 2,
-              lastCompletedDate: null,
-              freezeCredits: 2,
-              color: "emerald",
-              window_start: "18:00",
-              window_end: "23:00",
             }
           ];
           localStorage.setItem(`habits_${userEmail || "guest"}`, JSON.stringify(defaultHabits));
@@ -422,25 +431,70 @@ export function HabitsProvider({
       window_end: window_end || null,
     };
 
+    const fallbackPayload: any = {
+      user_id: userId!,
+      name,
+      category: category || "Uncategorized",
+      priority: priority || "Medium",
+      period: period || "Daily",
+      due_date: dueDate,
+      streak: 0,
+    };
+
+    const appendOptimisticHabit = () => {
+      const localHabit: Habit = {
+        id: `local_${Date.now()}`,
+        name,
+        category: category || "Uncategorized",
+        priority: priority as Habit["priority"],
+        period: period as Habit["period"],
+        dueDate,
+        completedDates: [],
+        streak: 0,
+        lastCompletedDate: null,
+        freezeCredits: CONFIG.MAX_FREEZE_CREDITS,
+        startTime,
+        endTime,
+        color,
+        archived: false,
+        startAlarm: startAlarm || false,
+        endAlarm: endAlarm || false,
+        requires_focus_timer: requires_focus_timer || false,
+        focus_duration_minutes: focus_duration_minutes || 25,
+        window_start: window_start || undefined,
+        window_end: window_end || undefined,
+      };
+      setHabits((prev) => [...prev, localHabit]);
+    };
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      appendOptimisticHabit();
+      enqueueOfflineMutation("CREATE_HABIT", { userId: userId!, payload, fallbackPayload });
+      toast.info("Saved offline", {
+        description: "Habit queued locally and will sync automatically when back online.",
+      });
+      return null;
+    }
+
     let { error } = await supabase.from("habits").insert(payload);
 
     // Defensive fallback: If PostgREST schema cache is missing optional columns, retry with baseline fields
     if (error && (error.message.includes("column") || error.message.includes("schema cache") || error.code === "PGRST204")) {
       console.warn("Retrying habit insertion with baseline schema fields...", error.message);
-      const fallbackPayload: any = {
-        user_id: userId!,
-        name,
-        category: category || "Uncategorized",
-        priority: priority || "Medium",
-        period: period || "Daily",
-        due_date: dueDate,
-        streak: 0,
-      };
       const fallbackRes = await supabase.from("habits").insert(fallbackPayload);
       error = fallbackRes.error;
     }
 
     if (error) {
+      const msg = (error.message || "").toLowerCase();
+      if (msg.includes("fetch") || msg.includes("network") || msg.includes("failed to")) {
+        appendOptimisticHabit();
+        enqueueOfflineMutation("CREATE_HABIT", { userId: userId!, payload, fallbackPayload });
+        toast.info("Saved offline", {
+          description: "Network unreachable. Habit queued locally for sync.",
+        });
+        return null;
+      }
       console.error("Failed to add habit:", error);
       return error.message;
     }
@@ -455,7 +509,7 @@ export function HabitsProvider({
 
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayStr = yesterday.toISOString().split("T")[0];
+    const yesterdayStr = formatLocalDate(yesterday);
 
     if (habit.completedDates.includes(yesterdayStr)) {
       return "Yesterday was already completed — no freeze needed.";
@@ -518,7 +572,6 @@ export function HabitsProvider({
           !habit.completedDates.includes(yesterdayStr) &&
           !habit.archived
         ) {
-          console.log(`Auto-applying streak freeze for habit: ${habit.name}`);
           const err = await applyStreakFreeze(habit.id);
           if (!err) {
             anyFrozen = true;
@@ -581,18 +634,38 @@ export function HabitsProvider({
     if (updates.window_start !== undefined) dbUpdates.window_start = updates.window_start;
     if (updates.window_end !== undefined) dbUpdates.window_end = updates.window_end;
 
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      enqueueOfflineMutation("UPDATE_HABIT", { habitId: id, userId: userId!, updates: dbUpdates });
+      toast.info("Updated offline", {
+        description: "Habit edits queued locally for sync.",
+      });
+      return;
+    }
+
     try {
       const { error } = await supabase.from("habits").update(dbUpdates).eq("id", id).eq("user_id", userId!);
       if (error) throw error;
       fetchHabits();
-    } catch (dbError) {
+    } catch (dbError: any) {
+      const msg = (dbError?.message || "").toLowerCase();
+      if (msg.includes("fetch") || msg.includes("network")) {
+        enqueueOfflineMutation("UPDATE_HABIT", { habitId: id, userId: userId!, updates: dbUpdates });
+        toast.info("Updated offline", {
+          description: "Network unreachable. Habit edits buffered locally.",
+        });
+        return;
+      }
       console.error("Failed to update habit:", dbError);
       setHabits(previousHabits);
       toast.error("Failed to update habit. Reverting.");
     }
   }, [habits, isGuest, userId, fetchHabits]);
 
-  const toggleCompletion = useCallback(async (id: string, targetDateStr?: string, forceBypass?: boolean) => {
+  const toggleCompletionRef = useRef<
+    (id: string, targetDateStr?: string, forceBypass?: boolean, suppressToast?: boolean) => Promise<void>
+  >(async () => {});
+
+  const toggleCompletion = useCallback(async (id: string, targetDateStr?: string, forceBypass?: boolean, suppressToast?: boolean) => {
     const habit = habits.find(h => h.id === id);
     if (!habit) return;
 
@@ -693,18 +766,20 @@ export function HabitsProvider({
       dueDate: updatedDueDate
     } : h));
 
-    if (!isCompleted) {
-      toast.success(`"${habit.name}" marked complete! 🎉`, {
-        description: `Current streak: ${updatedStreak} ${updatedStreak === 1 ? "day" : "days"}`,
-        action: {
-          label: "Undo",
-          onClick: () => {
-            toggleCompletion(id, dateToToggle, true);
+    if (!suppressToast) {
+      if (!isCompleted) {
+        toast.success(`"${habit.name}" marked complete!`, {
+          description: `Current streak: ${updatedStreak} ${updatedStreak === 1 ? "day" : "days"}`,
+          action: {
+            label: "Undo",
+            onClick: () => {
+              toggleCompletionRef.current(id, dateToToggle, true);
+            },
           },
-        },
-      });
-    } else {
-      toast.info(`"${habit.name}" unmarked.`);
+        });
+      } else {
+        toast.info(`"${habit.name}" unmarked.`);
+      }
     }
 
     if (isGuest) return;
@@ -801,6 +876,8 @@ enqueueOfflineMutation("TOGGLE_HABIT", {
   }
 }, [habits, isGuest, userId, fetchHabits]);
 
+  toggleCompletionRef.current = toggleCompletion;
+
 // ── Task 1.1: Multi-Tier Habit Completion Engine ──
 const completeHabit = useCallback(
   async (
@@ -842,7 +919,7 @@ const completeHabit = useCallback(
           description: "+2 XP awarded. Streak protected!",
         });
         if (habit && !habit.completedDates.includes(dateToLog)) {
-          await toggleCompletion(id, dateToLog, true);
+          await toggleCompletion(id, dateToLog, true, true);
         }
         return;
       }
@@ -852,7 +929,7 @@ const completeHabit = useCallback(
         removeMicroCompletion(id, dateToLog);
         playHabitCompletionSound("full", habitCategory);
         if (!habit.completedDates.includes(dateToLog)) {
-          await toggleCompletion(id, dateToLog, true);
+          await toggleCompletion(id, dateToLog, true, true);
         }
         toast.success(`Habit completed: "${habit.name}"! (+10 XP)`);
       }
@@ -1026,7 +1103,7 @@ const completeHabit = useCallback(
   return (
     <HabitsContext.Provider
       value={{
-        habits, loading, addHabit, deleteHabit, updateHabit, toggleCompletion, completeHabit, markAllDone,
+        habits, loading, error, retryFetchHabits: fetchHabits, addHabit, deleteHabit, updateHabit, toggleCompletion, completeHabit, markAllDone,
         useStreakFreeze: applyStreakFreeze,
         applyStreakFreeze,
         isHabitDueToday, getTodayStr, calculateTotalXP, calculateLevel,

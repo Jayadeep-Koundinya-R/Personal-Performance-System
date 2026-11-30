@@ -34,4 +34,5 @@ export interface OnboardingWizardState {
   customHabits: HabitItem[];
   socialChoice: 'solo' | 'create_squad' | 'join_squad';
   joinSquadCode: string;
+  targetRole?: string;
 }

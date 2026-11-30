@@ -1,4 +1,5 @@
-import { useEffect, lazy, Suspense } from "react";
+import { useEffect, lazy, Suspense, useState } from "react";
+import { MotionConfig } from "framer-motion";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -18,9 +19,11 @@ import { DashboardProviders } from "@/providers/AppProviders";
 import HomePage from "./pages/Home";
 import { OnboardingGuard } from "./routes/OnboardingGuard";
 import PwaUpdatePrompt from "@/components/ui/PwaUpdatePrompt";
+import PwaInstallBanner from "@/components/ui/PwaInstallBanner";
 import { initNativeNotifications, sendWelcomeNotification } from "@/lib/native-notifications";
 import { AppLockModal } from "@/components/auth/AppLockModal";
 import { useAppLock, AppLockProvider } from "@/hooks/use-app-lock";
+import { CommandPalette } from "@/components/ui/command-palette";
 
 const LoginPage = lazy(() => import("./pages/Login"));
 const DashboardPage = lazy(() => import("./pages/Dashboard"));
@@ -199,17 +202,25 @@ function AppRoutes() {
         <Route
           path="/focus-rooms"
           element={
-            <OnboardingGuard>
-              <DashboardPage />
-            </OnboardingGuard>
+            FEATURE_FLAGS.ENABLE_VIDEO_ROOMS ? (
+              <OnboardingGuard>
+                <DashboardPage />
+              </OnboardingGuard>
+            ) : (
+              <Navigate to="/dashboard" replace />
+            )
           }
         />
         <Route
           path="/social"
           element={
-            <OnboardingGuard>
-              <DashboardPage />
-            </OnboardingGuard>
+            FEATURE_FLAGS.ENABLE_VIDEO_ROOMS ? (
+              <OnboardingGuard>
+                <DashboardPage />
+              </OnboardingGuard>
+            ) : (
+              <Navigate to="/dashboard" replace />
+            )
           }
         />
         <Route
@@ -277,6 +288,8 @@ function AppRoutes() {
 }
 
 const App = () => {
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
+
   useEffect(() => {
     // Initialize native notification channel & prompt permissions on install
     initNativeNotifications().then((granted) => {
@@ -285,27 +298,41 @@ const App = () => {
         localStorage.setItem("pps_welcome_notified", "true");
       }
     });
+
+    // Global Cmd+K / Ctrl+K command palette hotkey
+    const handleHotkey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setShowCommandPalette((prev) => !prev);
+      }
+    };
+    document.addEventListener("keydown", handleHotkey);
+    return () => document.removeEventListener("keydown", handleHotkey);
   }, []);
 
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Sonner position="top-center" />
-            <HashRouter>
-              <AuthProvider>
-                <AppLockProvider>
-                  <AppLockRootController />
-                  <NativeAppController />
-                  <PerformanceMonitor />
-                  <PwaUpdatePrompt />
-                  <AppRoutes />
-                </AppLockProvider>
-              </AuthProvider>
-            </HashRouter>
-          </TooltipProvider>
+          <MotionConfig reducedMotion="user">
+            <TooltipProvider>
+              <Toaster />
+              <Sonner position="top-center" />
+              <HashRouter>
+                <AuthProvider>
+                  <AppLockProvider>
+                    <AppLockRootController />
+                    <NativeAppController />
+                    <PerformanceMonitor />
+                    <PwaUpdatePrompt />
+                    <PwaInstallBanner />
+                    <CommandPalette isOpen={showCommandPalette} onClose={() => setShowCommandPalette(false)} />
+                    <AppRoutes />
+                  </AppLockProvider>
+                </AuthProvider>
+              </HashRouter>
+            </TooltipProvider>
+          </MotionConfig>
         </ThemeProvider>
       </QueryClientProvider>
     </ErrorBoundary>

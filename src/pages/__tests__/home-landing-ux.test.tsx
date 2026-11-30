@@ -100,7 +100,17 @@ beforeEach(() => {
   mockUseAuth.mockReturnValue({
     user: null,
     isLoggedIn: false,
+    isGuest: false,
     loading: false,
+    login: vi.fn(),
+    signup: vi.fn(),
+    loginAsGuest: vi.fn(),
+    logout: vi.fn(),
+    resetPassword: vi.fn(),
+    updatePassword: vi.fn(),
+    loginWithGoogle: vi.fn(),
+    guestDaysRemaining: 7,
+    isGuestTrialExpired: false,
   });
   mockUseTheme.mockReturnValue({
     theme: "dark",
@@ -126,8 +136,8 @@ describe("Home — Hero Section UI/UX", () => {
     renderHome();
     const h1 = screen.getByRole("heading", { level: 1 });
     expect(h1).toBeInTheDocument();
-    expect(h1.textContent).toContain("Stop Studying Alone");
-    expect(h1.textContent).toContain("Build Relentless Focus With Your Squad");
+    expect(h1.textContent).toContain("Stop Relying On Willpower");
+    expect(h1.textContent).toContain("Build Relentless Daily Consistency");
   });
 
   it("renders hero subheading describing the product", () => {
@@ -137,7 +147,7 @@ describe("Home — Hero Section UI/UX", () => {
 
   it("renders primary CTA button for logged-out users", () => {
     renderHome();
-    const cta = screen.getByRole("link", { name: /start free study sprint/i });
+    const cta = screen.getByRole("link", { name: /start free today/i });
     expect(cta).toBeInTheDocument();
     expect(cta).toHaveAttribute("href", expect.stringContaining("login"));
   });
@@ -230,8 +240,8 @@ describe("Home — Product Showcase Bento Grid UI/UX", () => {
 
   it("renders all 6 bento tiles", () => {
     renderHome();
-    // Focus Room Studio
-    expect(screen.getByText(/room: stanford alpha sprint/i)).toBeInTheDocument();
+    // Focus Studio
+    expect(screen.getByText(/focus studio: deep work block/i)).toBeInTheDocument();
     // Kaizen Streak
     expect(screen.getByText(/18 days/i)).toBeInTheDocument();
     // AI Coach
@@ -240,8 +250,8 @@ describe("Home — Product Showcase Bento Grid UI/UX", () => {
     expect(screen.getByText(/94\.2%/i)).toBeInTheDocument();
     // Soundscapes - multiple elements contain this text (hero + bento + features); check at least one
     expect(screen.getAllByText(/procedural 432hz soundscapes/i).length).toBeGreaterThan(0);
-    // Whiteboard
-    expect(screen.getByText(/real-time collaborative whiteboard/i)).toBeInTheDocument();
+    // Reflections Audit
+    expect(screen.getByText(/evening reflection & energy audit/i)).toBeInTheDocument();
   });
 
   it("shows hover-state visual indicators on bento tiles", () => {
@@ -262,11 +272,11 @@ describe("Home — 16 Features Architecture UI/UX", () => {
 
   it("renders all 6 hero feature cards", () => {
     renderHome();
-    expect(screen.getByText(/mesh video focus rooms/i)).toBeInTheDocument();
+    expect(screen.getByText(/deep work focus studio/i)).toBeInTheDocument();
     expect(screen.getByText(/0kb procedural 432hz soundscapes/i)).toBeInTheDocument();
-    expect(screen.getByText(/dual-engine ai performance coach/i)).toBeInTheDocument();
+    expect(screen.getByText(/local ai performance coach/i)).toBeInTheDocument();
     expect(screen.getByText(/kaizen streak engine & auto-shields/i)).toBeInTheDocument();
-    expect(screen.getByText(/championship live leaderboard/i)).toBeInTheDocument();
+    expect(screen.getByText(/trophy room & milestone badges/i)).toBeInTheDocument();
     expect(screen.getByText(/deep performance analytics/i)).toBeInTheDocument();
   });
 
@@ -282,9 +292,9 @@ describe("Home — 16 Features Architecture UI/UX", () => {
     renderHome();
     const expandBtn = screen.getByRole("button", { name: /explore all 16 architecture modules/i });
     fireEvent.click(expandBtn);
-    expect(screen.getByText(/collaborative realtime whiteboard/i)).toBeInTheDocument();
-    expect(screen.getByText(/pop-out window & pip mode/i)).toBeInTheDocument();
-    expect(screen.getByText(/nlp lecture to habit stack/i)).toBeInTheDocument();
+    expect(screen.getByText(/guided morning & evening rituals/i)).toBeInTheDocument();
+    expect(screen.getByText(/persistent floating mini timer/i)).toBeInTheDocument();
+    expect(screen.getByText(/goal-to-habit template architect/i)).toBeInTheDocument();
   });
 });
 
@@ -537,5 +547,83 @@ describe("Home — Theme & Accessibility UI/UX", () => {
     const showcaseBtns = screen.getAllByRole("button", { name: /showcase/i });
     fireEvent.click(showcaseBtns[0]);
     expect(screen.getByText(/designed for uncompromising focus/i)).toBeInTheDocument();
+  });
+});
+
+// ════════════════════════════════════════════════════════════════════════════════
+// CORE MANIFESTO SECTION
+// ════════════════════════════════════════════════════════════════════════════════
+
+describe("Home — Execution Manifesto UI/UX", () => {
+  it("renders the Manifesto section heading and badge", () => {
+    renderHome();
+    expect(screen.getByText(/the pps execution manifesto/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /systems over willpower\. always\./i })).toBeInTheDocument();
+  });
+
+  it("renders all four foundational tenets of the manifesto", () => {
+    renderHome();
+    expect(screen.getByText(/willpower is finite\. architecture is inevitable\./i)).toBeInTheDocument();
+    expect(screen.getByText(/zero vanity metrics\. 100% honest effort\./i)).toBeInTheDocument();
+    expect(screen.getByText(/local sovereignty & absolute privacy\./i)).toBeInTheDocument();
+    expect(screen.getByText(/compounding is a mathematical guarantee\./i)).toBeInTheDocument();
+  });
+
+  it("renders Manifesto navigation button in navbar and footer", () => {
+    renderHome();
+    const manifestoBtns = screen.getAllByRole("button", { name: /manifesto/i });
+    expect(manifestoBtns.length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(manifestoBtns[0]);
+    expect(screen.getByText(/systems over willpower\. always\./i)).toBeInTheDocument();
+  });
+});
+
+// ════════════════════════════════════════════════════════════════════════════════
+// TYPOGRAPHY POLISH & ZERO MICRO-TEXT
+// ════════════════════════════════════════════════════════════════════════════════
+
+describe("Home — Typography Polish & Zero Micro-Text", () => {
+  it("does not render cramped micro-text classes in container markup", () => {
+    const { container } = renderHome();
+    const html = container.innerHTML;
+    expect(html).not.toContain("text-[9px]");
+    expect(html).not.toContain("text-[9.5px]");
+    expect(html).not.toContain("text-[10px]");
+    expect(html).not.toContain("text-[11px]");
+  });
+
+  it("renders legible stat strip with bold numbers and readable labels", () => {
+    renderHome();
+    expect(screen.getByText("16+")).toBeInTheDocument();
+    expect(screen.getByText("24/7")).toBeInTheDocument();
+    expect(screen.getByText("0 KB")).toBeInTheDocument();
+    expect(screen.getByText("100%")).toBeInTheDocument();
+    expect(screen.getByText(/engineered capabilities/i)).toBeInTheDocument();
+    expect(screen.getByText(/offline pwa sync/i)).toBeInTheDocument();
+  });
+});
+
+// ════════════════════════════════════════════════════════════════════════════════
+// AUTHENTICATED USER SYNC & NAVIGATION
+// ════════════════════════════════════════════════════════════════════════════════
+
+describe("Home — Authenticated User State UI/UX", () => {
+  it("renders active session indicator when user is logged in", () => {
+    renderHome(["/"], {
+      user: { id: "u-123", email: "alex@example.com", displayName: "Alex V.", isGuest: false },
+      isLoggedIn: true,
+      loading: false,
+    });
+    expect(screen.getByRole("link", { name: /launch dashboard/i })).toBeInTheDocument();
+  });
+
+  it("renders guest session trial indicator when guest user is active", () => {
+    renderHome(["/"], {
+      user: { id: "g-456", email: "guest@example.com", isGuest: true },
+      isLoggedIn: true,
+      loading: false,
+    });
+    const startFreeLinks = screen.getAllByRole("link", { name: /start free/i });
+    expect(startFreeLinks.length).toBeGreaterThan(0);
   });
 });

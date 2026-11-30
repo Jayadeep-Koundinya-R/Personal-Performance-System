@@ -63,7 +63,7 @@ export default function SettingsPage() {
           <div className="border-b border-border/60 pb-3">
             <h2 className="text-2xl font-black tracking-tight text-foreground">Active Track & Discipline</h2>
             <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-              Configure your primary focus discipline, circadian challenge layer, and cohort track.
+              Configure your primary focus discipline and circadian challenge rhythm.
             </p>
           </div>
           <TrackPreferenceSelector />
@@ -89,7 +89,7 @@ export default function SettingsPage() {
 
       {/* Footer */}
       <footer className="w-full py-4 text-center relative z-20 text-[11px] text-muted-foreground font-mono border-t border-border/40 mt-8">
-        PPS v2.0 • Personal Performance System Settings Studio
+        PPS v1.0 • Personal Performance System Settings Studio
       </footer>
     </div>
   );

@@ -16,6 +16,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useHabits } from "@/hooks/use-habits";
 import { useProfile } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import { toast } from "sonner";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import {
@@ -34,15 +35,17 @@ import {
   minutesToTime,
 } from "@/lib/vayu/vayuPlanner";
 import { sanitizeWithDOMPurify } from "@/lib/security";
+import { getTodayStr } from "@/lib/dashboard/recommendations";
 
 const VAYU_CACHE_KEY_PREFIX = "pps_vayu_daily_plan_";
 
 export function useVayu() {
-  const { user, isGuest } = useAuth();
+  const { user } = useAuth();
+  const isGuest = Boolean(user?.isGuest);
   const { habits, toggleCompletion, isHabitDueToday } = useHabits();
   const { profile, addXP } = useProfile();
 
-  const todayStr = useMemo(() => new Date().toISOString().split("T")[0], []);
+  const todayStr = useMemo(() => getTodayStr(), []);
   const cacheKey = `${VAYU_CACHE_KEY_PREFIX}${user?.id || "guest"}_${todayStr}`;
 
   // ── 1. Plan State ──
@@ -89,7 +92,7 @@ export function useVayu() {
               id: purifiedPlan.id,
               user_id: user.id,
               plan_date: purifiedPlan.date,
-              blocks: purifiedPlan.blocks,
+              blocks: purifiedPlan.blocks as unknown as Json,
               total_target_minutes: purifiedPlan.totalTargetMinutes,
               completed_minutes: purifiedPlan.completedMinutes,
               completion_rate: purifiedPlan.overallCompletionRate,
@@ -266,7 +269,7 @@ export function useVayu() {
       // Auto-complete corresponding habit if linked and not already completed
       if (habitToToggleId) {
         const targetHabit = habits.find((h) => h.id === habitToToggleId);
-        if (targetHabit && !targetHabit.completed && !targetHabit.completedDates?.includes(todayStr)) {
+        if (targetHabit && !targetHabit.completedDates?.includes(todayStr)) {
           if (typeof toggleCompletion === "function") {
             toggleCompletion(habitToToggleId, todayStr);
           }
@@ -275,7 +278,7 @@ export function useVayu() {
 
       // Award XP
       try {
-        addXP(percentage >= 100 ? 15 : 10);
+        addXP?.(percentage >= 100 ? 15 : 10);
       } catch {}
 
       // Native Haptics
@@ -283,7 +286,7 @@ export function useVayu() {
         Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
       } catch {}
 
-      const msg = `🌬️ Daily Flow Auto-Completed: "${blockTitle}" (+15 XP). Smart Rhythm rate is now ${rate}%.`;
+      const msg = `Daily Flow Auto-Completed: "${blockTitle}" (+15 XP). Smart Rhythm rate is now ${rate}%.`;
       setLastActionMessage(msg);
       toast.success(msg);
     },
@@ -304,7 +307,7 @@ export function useVayu() {
       });
 
 persistPlan(freshPlan);
-      toast.success("🌬️ Daily Flow Plan Generated", {
+      toast.success("Daily Flow Plan Generated", {
         description: sanitized ? `Directive: "${sanitized}"` : "45/15 Ultradian rhythm aligned with your biological windows.",
       });
     },
@@ -319,7 +322,7 @@ persistPlan(freshPlan);
       const currentTimeStr = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
       const rebalanced = rebalanceSchedule(plan, currentTimeStr, curfewTimeStr);
       persistPlan(rebalanced);
-      toast.info("🌬️ Daily Flow Smart Rhythm Rebalanced", {
+      toast.info("Daily Flow Smart Rhythm Rebalanced", {
         description: rebalanced.rebalanceExplanation || "Schedule shifted forward seamlessly with zero guilt.",
       });
     },
@@ -336,13 +339,13 @@ persistPlan(freshPlan);
         await completeBlock(result.matchedBlockId, result.completionPercentage, "natural_language");
       } else if (result.action === "completed_habit" && result.matchedHabitId) {
         const targetHabit = habits.find((h) => h.id === result.matchedHabitId);
-        if (targetHabit && !targetHabit.completed && !targetHabit.completedDates?.includes(todayStr)) {
+        if (targetHabit && !targetHabit.completedDates?.includes(todayStr)) {
           if (typeof toggleCompletion === "function") {
             toggleCompletion(targetHabit.id, todayStr);
           }
         }
         try {
-          addXP(result.xpAwarded);
+          addXP?.(result.xpAwarded);
         } catch {}
 
         // Check if there is an uncompleted block matching this habit
@@ -374,7 +377,7 @@ persistPlan(freshPlan);
         toast.success(result.feedback);
       } else if (result.action === "task_completed") {
         try {
-          addXP(result.xpAwarded);
+          addXP?.(result.xpAwarded);
         } catch {}
         toast.success(result.feedback);
       } else {
@@ -406,9 +409,9 @@ persistPlan(freshPlan);
       } else {
         // General focus session completed
         try {
-          addXP(20);
+          addXP?.(20);
         } catch {}
-        toast.success(`🌬️ Focus Session Logged (+20 XP)! Daily Flow updated your cognitive momentum.`);
+        toast.success(`Focus Session Logged (+20 XP)! Daily Flow updated your cognitive momentum.`);
       }
     },
     [plan, currentBlock, completeBlock, addXP]

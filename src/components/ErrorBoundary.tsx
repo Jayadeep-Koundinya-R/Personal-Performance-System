@@ -1,5 +1,7 @@
 import { Component, ReactNode } from "react";
 import { AlertTriangle, RefreshCw, Copy, Check, ChevronDown, ChevronUp } from "lucide-react";
+import { captureSentryException } from "@/lib/telemetry/sentry";
+import { toast } from "sonner";
 
 interface Props {
   children: ReactNode;
@@ -31,6 +33,10 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error("🚨 [PPS ErrorBoundary] Uncaught runtime exception:", error, errorInfo);
+    captureSentryException(error, {
+      boundary: "ErrorBoundary",
+      componentStack: errorInfo.componentStack,
+    });
     this.setState({ errorInfo });
 
     // Preserve dark theme on document root during error state
@@ -74,6 +80,7 @@ export class ErrorBoundary extends Component<Props, State> {
     };
     navigator.clipboard.writeText(JSON.stringify(diag, null, 2));
     this.setState({ copied: true });
+    toast.success("Error diagnostics copied to clipboard");
     setTimeout(() => this.setState({ copied: false }), 2500);
   };
 
@@ -94,6 +101,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="space-y-3">
               <button
                 onClick={this.handleReset}
+                aria-label="Reload application after error"
                 className="w-full bg-primary text-primary-foreground py-3 rounded-xl font-bold text-xs hover:opacity-90 transition-opacity flex items-center justify-center gap-2 cursor-pointer shadow-md"
               >
                 <RefreshCw className="w-4 h-4" />

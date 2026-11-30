@@ -14,14 +14,61 @@ import DashboardPage from "@/pages/Dashboard";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { ThemeProvider } from "@/hooks/use-theme";
 
+// Prevent live Supabase realtime/network WebSocket connections during unit tests
+vi.mock("@/integrations/supabase/client", () => {
+  const mockChain: any = {
+    select: () => mockChain,
+    eq: () => mockChain,
+    order: () => mockChain,
+    limit: () => mockChain,
+    maybeSingle: () => Promise.resolve({ data: null, error: null }),
+    single: () => Promise.resolve({ data: null, error: null }),
+    insert: () => Promise.resolve({ data: null, error: null }),
+    update: () => mockChain,
+    upsert: () => Promise.resolve({ data: null, error: null }),
+    delete: () => mockChain,
+    then: (resolve: any) => Promise.resolve({ data: [], error: null }).then(resolve),
+  };
+  return {
+    supabase: {
+      auth: {
+        getSession: () => Promise.resolve({ data: { session: null }, error: null }),
+        getUser: () => Promise.resolve({ data: { user: null }, error: null }),
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe: vi.fn() } } }),
+      },
+      from: () => mockChain,
+      channel: () => ({
+        on() { return this; },
+        subscribe: () => ({ unsubscribe: vi.fn() }),
+      }),
+      removeChannel: vi.fn(),
+      rpc: () => Promise.resolve({ data: null, error: null }),
+    },
+  };
+});
+
 // ── Mocks ─────────────────────────────────────────────────────────────
 const mockLogout = vi.fn();
 const mockToggleTheme = vi.fn();
 
+const mockAuthBase = {
+  login: vi.fn(),
+  signup: vi.fn(),
+  loginAsGuest: vi.fn(),
+  resetPassword: vi.fn(),
+  updatePassword: vi.fn(),
+  loginWithGoogle: vi.fn(),
+  guestDaysRemaining: 7,
+  isGuestTrialExpired: false,
+};
+
 vi.mock("@/hooks/use-auth", () => ({
+  TRIAL_DURATION_DAYS: 7,
   useAuth: vi.fn(() => ({
+    ...mockAuthBase,
     user: { email: "test@example.com", isGuest: false, id: "user-123" },
     isLoggedIn: true,
+    isGuest: false,
     loading: false,
     logout: mockLogout,
   })),
@@ -170,8 +217,10 @@ beforeEach(() => {
   mockToggleTheme.mockImplementation(() => {});
   guestBannerEnabled = false;
   vi.mocked(useAuth).mockReturnValue({
+    ...mockAuthBase,
     user: { email: "test@example.com", isGuest: false, id: "user-123" },
     isLoggedIn: true,
+    isGuest: false,
     loading: false,
     logout: mockLogout,
   });
@@ -189,8 +238,10 @@ afterEach(() => {
 describe("Dashboard — Loading & Auth State UI/UX", () => {
   it("renders loading spinner when auth is loading", () => {
     vi.mocked(useAuth).mockReturnValue({
+      ...mockAuthBase,
       user: null,
       isLoggedIn: false,
+      isGuest: false,
       loading: true,
       logout: mockLogout,
     });
@@ -201,8 +252,10 @@ describe("Dashboard — Loading & Auth State UI/UX", () => {
 
   it("redirects to login when not authenticated", () => {
     vi.mocked(useAuth).mockReturnValue({
+      ...mockAuthBase,
       user: null,
       isLoggedIn: false,
+      isGuest: false,
       loading: false,
       logout: mockLogout,
     });
@@ -229,8 +282,16 @@ describe("Dashboard — Sidebar Navigation UI/UX", () => {
     expect(screen.getByText(/system/i)).toBeInTheDocument();
   });
 
-  it("renders all nav items", () => {
+  it("collapses Growth & Stats and System by default and expands them on click to reveal all 11 nav items", () => {
     renderDashboard();
+    // Core Workspace (3) + Focus & Social (2) = 5 initially visible
+    const initialItems = screen.getAllByRole("listitem");
+    expect(initialItems.length).toBe(5);
+
+    // Expand collapsed categories
+    fireEvent.click(screen.getByRole("button", { name: /growth & stats/i }));
+    fireEvent.click(screen.getByRole("button", { name: /system/i }));
+
     const listItems = screen.getAllByRole("listitem");
     expect(listItems.length).toBeGreaterThanOrEqual(11);
     const labels = listItems.map(li => li.textContent || "");
@@ -257,6 +318,7 @@ describe("Dashboard — Sidebar Navigation UI/UX", () => {
 
   it("switches section on nav item click", async () => {
     renderDashboard();
+    fireEvent.click(screen.getByRole("button", { name: /growth & stats/i }));
     const listItems = screen.getAllByRole("listitem");
     const analyticsItem = listItems.find(li => li.textContent?.includes("Analytics"));
     expect(analyticsItem).toBeDefined();
@@ -275,9 +337,9 @@ describe("Dashboard — Sidebar Navigation UI/UX", () => {
     expect(xpElements.length).toBeGreaterThan(0);
   });
 
-  it("shows upgrade to pro link for non-pro non-guest users", () => {
+  it("hides upgrade to pro link until user has completed a habit (value-first gating)", () => {
     renderDashboard();
-    expect(screen.getByRole("link", { name: /upgrade to pro/i })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /upgrade to pro/i })).toBeNull();
   });
 
   it("collapses sidebar on collapse toggle click", () => {
@@ -304,22 +366,22 @@ describe("Dashboard — Sidebar Navigation UI/UX", () => {
 describe("Dashboard — Mobile Bottom Dock UI/UX", () => {
   it("renders mobile bottom dock with 5 tabs", () => {
     renderDashboard();
-    expect(screen.getByRole("button", { name: /today/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /focus/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /habits/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /stats/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /more/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^today$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^focus$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^habits$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^stats$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^more$/i })).toBeInTheDocument();
   });
 
   it("highlights active mobile dock tab", () => {
     renderDashboard();
-    const todayBtn = screen.getByRole("button", { name: /today/i });
+    const todayBtn = screen.getByRole("button", { name: /^today$/i });
     expect(todayBtn).toHaveClass(/text-primary/);
   });
 
   it("switches section on mobile dock tab click", () => {
     renderDashboard();
-    const focusBtn = screen.getByRole("button", { name: /focus/i });
+    const focusBtn = screen.getByRole("button", { name: /^focus$/i });
     fireEvent.click(focusBtn);
     expect(screen.getByTestId("tracker-section")).toBeInTheDocument();
   });
@@ -409,8 +471,10 @@ describe("Dashboard — Guest Trial UI/UX", () => {
   it("renders guest trial banner for guest users", () => {
     guestBannerEnabled = true;
     vi.mocked(useAuth).mockReturnValue({
+      ...mockAuthBase,
       user: { email: null, isGuest: true },
       isLoggedIn: true,
+      isGuest: true,
       loading: false,
       logout: mockLogout,
     });

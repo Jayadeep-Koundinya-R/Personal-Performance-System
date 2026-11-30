@@ -68,7 +68,7 @@ export const ImmediateRemindersStrip: React.FC<ImmediateRemindersStripProps> = (
   const handleDone = (r: Reminder) => {
     setDismissedMap((prev) => ({ ...prev, [r.id]: -1 }));
     onDone?.(r.id);
-    toast.success(`Reminder "${r.label}" completed! ✨`, {
+    toast.success(`Reminder "${r.label}" completed!`, {
       description: "Great discipline staying ahead of your schedule.",
     });
   };

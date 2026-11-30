@@ -15,8 +15,10 @@ import { useFocusTimer } from "@/hooks/use-focus-timer";
 import { useGroups } from "@/hooks/use-groups";
 import { useReminders } from "@/hooks/use-reminders";
 import { useReflections } from "@/hooks/use-reflections";
+import { isMicroCompleted } from "@/lib/dashboard/microHabits";
 import { calculateRolling7DayConsistency } from "@/lib/dashboard/vitality";
 import { feedbackSounds } from "@/lib/audio/clickFeedback";
+import { FEATURE_FLAGS } from "@/config/features";
 
 export interface DashboardHubTilesProps {
   habits: any[];
@@ -112,7 +114,7 @@ export const DashboardHubTiles: React.FC<DashboardHubTilesProps> = ({
     const loggedToday = (reflections || []).some((r) => r.date === todayStr);
     return {
       title: "Reflections",
-      metric: loggedToday ? "✓ Logged" : "Pending",
+      metric: loggedToday ? "Logged" : "Pending",
       sub: loggedToday ? "Evening review recorded" : "Daily journal review",
       badge: loggedToday ? "Complete" : "Action Needed",
       badgeColor: loggedToday
@@ -141,11 +143,15 @@ export const DashboardHubTiles: React.FC<DashboardHubTilesProps> = ({
       icon: <Clock className="w-4 h-4 text-primary" />,
       ...focusTileData,
     },
-    {
-      id: "social",
-      icon: <Users className="w-4 h-4 text-cyan-400" />,
-      ...squadsTileData,
-    },
+    ...(FEATURE_FLAGS.ENABLE_VIDEO_ROOMS
+      ? [
+          {
+            id: "social",
+            icon: <Users className="w-4 h-4 text-cyan-400" />,
+            ...squadsTileData,
+          },
+        ]
+      : []),
     {
       id: "reminders",
       icon: <Bell className="w-4 h-4 text-amber-400" />,
@@ -176,11 +182,13 @@ export const DashboardHubTiles: React.FC<DashboardHubTilesProps> = ({
           <span>Core Module Radar</span>
         </span>
         <span className="text-[10px] text-muted-foreground/80 font-mono hidden sm:inline">
-          Live sync across Focus • Squads • Alarms • Logs • Trends
+          {FEATURE_FLAGS.ENABLE_VIDEO_ROOMS
+            ? "Live sync across Focus • Squads • Alarms • Logs • Trends"
+            : "Live sync across Focus • Alarms • Logs • Trends"}
         </span>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className={`grid grid-cols-2 sm:grid-cols-3 ${FEATURE_FLAGS.ENABLE_VIDEO_ROOMS ? "lg:grid-cols-5" : "lg:grid-cols-4"} gap-3`}>
         {tiles.map((tile) => (
           <button
             key={tile.id}

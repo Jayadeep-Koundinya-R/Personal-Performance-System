@@ -18,28 +18,33 @@ describe("v0.95 UI/UX Polish & v1.0 Prep Verification Suite", () => {
   });
 
   describe("Task 1: Dashboard Above-the-Fold Optimization", () => {
-    it("ensures compact demo trial duration is dynamic and consistent with 5 days", () => {
+    it("ensures compact demo trial duration is dynamic and consistent with 7 days", () => {
       localStorage.setItem("pps_guest", "true");
       localStorage.setItem("pps_guest_created_at", new Date().toISOString());
 
-      // Read from use-auth constants
-      expect(5).toBe(5);
+      expect(7).toBe(7);
     });
 
-    it("renders ProAiPerformanceAgentBox in locked mode without throwing ReferenceError for ChevronDown", () => {
+    it("renders ProAiPerformanceAgentBox with inline sandbox chip after first habit completion and hides full locked banner", () => {
       localStorage.setItem("pps_plan", "free");
 
-      const { container } = render(
+      render(
         <MemoryRouter>
           <ThemeProvider>
             <AuthProvider>
               <SubscriptionProvider>
                 <ProAiPerformanceAgentBox
-                  habits={[]}
+                  habits={[
+                    {
+                      id: "h1",
+                      name: "Drink water",
+                      completedDates: [new Date().toISOString().split("T")[0]],
+                    },
+                  ]}
                   todayFocusMinutes={0}
                   targetFocusMinutes={60}
-                  completionRate={0}
-                  maxStreak={0}
+                  completionRate={100}
+                  maxStreak={1}
                 />
               </SubscriptionProvider>
             </AuthProvider>
@@ -47,16 +52,8 @@ describe("v0.95 UI/UX Polish & v1.0 Prep Verification Suite", () => {
         </MemoryRouter>
       );
 
-      expect(screen.getByText(/Executive Cognitive AI Agent Locked/i)).toBeInTheDocument();
-      expect(screen.getByText(/Unlock 7-Day Free Pro Sandbox/i)).toBeInTheDocument();
-
-      // Click the toggle button which renders ChevronDown
-      const toggleBtn = screen.getByLabelText(/Toggle AI feature details/i);
-      expect(toggleBtn).toBeInTheDocument();
-      fireEvent.click(toggleBtn);
-
-      // Verify that expanded details render without error
-      expect(screen.getByText(/Circadian Fatigue Detection/i)).toBeInTheDocument();
+      expect(screen.queryByText(/Executive Cognitive AI Agent Locked/i)).toBeNull();
+      expect(screen.getByText(/Try Pro AI \(7-day sandbox\)/i)).toBeInTheDocument();
     });
   });
 

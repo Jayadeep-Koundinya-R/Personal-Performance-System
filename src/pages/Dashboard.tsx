@@ -12,7 +12,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useAuth, User } from "@/hooks/use-auth";
+import { useAuth, User, TRIAL_DURATION_DAYS } from "@/hooks/use-auth";
 import { useHabits } from "@/hooks/use-habits";
 import { useTheme } from "@/hooks/use-theme";
 import { useNotifications } from "@/hooks/use-notifications";
@@ -22,17 +22,18 @@ import { useSubscription } from "@/hooks/use-subscription";
 import { useReminderScheduler } from "@/hooks/use-reminder-scheduler";
 import { DashboardProviders } from "@/providers/AppProviders";
 import RitualOverlay from "@/components/RitualOverlay";
-import { Navigate, Link, useLocation } from "react-router-dom";
+import { Navigate, Link, useLocation, useNavigate } from "react-router-dom";
 import AiChatWidget from "@/components/ui/AiChatWidget";
 import VoiceControlModal from "@/components/ui/VoiceControlModal";
 import {
   Mic, ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, Sparkles, X, Menu, Flame, Layers, Bell, Trash2,
   LayoutDashboard, Sliders, Calendar, Target, Users, BarChart3, Award, BookOpen, FileText, Settings,
-  Clock, Check, Moon, Sun, Zap, GraduationCap, Route, TrendingUp, AlarmClock
+  Clock, Check, Moon, Sun, Zap, GraduationCap, Route, TrendingUp, AlarmClock, Crown
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { HABIT_TEMPLATES } from "@/lib/habitTemplates";
+import { FEATURE_FLAGS } from "@/config/features";
 
 import AnimatedSection from "@/components/AnimatedSection";
 import CelebrationOverlay from "@/components/CelebrationOverlay";
@@ -46,9 +47,13 @@ import { ThreeDBackground } from "@/components/ui/ThreeDBackground";
 import { KeyboardShortcutsModal } from "@/components/ui/KeyboardShortcutsModal";
 import { NotificationDropdown } from "@/components/dashboard/NotificationDropdown";
 import { NotificationBar } from "@/components/dashboard/NotificationBar";
+import { SyncBadge } from "@/components/ui/SyncBadge";
+import { loadTriageState, TriageState } from "@/components/dashboard/EmergencyTriageModal";
+import { resolveActiveTopBanner } from "@/lib/dashboard/bannerPriority";
 import { InteractiveOnboardingModal } from "@/components/onboarding/InteractiveOnboardingModal";
 import { BrandLogo } from "@/components/BrandLogo";
 import { SectionErrorBoundary } from "@/components/SectionErrorBoundary";
+import { GuidedTooltipTour } from "@/components/onboarding/GuidedTooltipTour";
 
 
 
@@ -152,11 +157,15 @@ function AlarmOverlay({ alarm, onDismiss, onSnooze, onComplete }: {
 function DashboardInner({ user }: { user: User }) {
   const { logout } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [activeSection, setActiveSection] = useState<SectionKey>(() => {
     try {
       const path = location.pathname.toLowerCase();
       if (path === "/analytics" || path.endsWith("/analytics")) return "analytics";
-      if (path === "/social" || path.endsWith("/social") || path === "/focus-rooms") return "social";
+      if (FEATURE_FLAGS.ENABLE_VIDEO_ROOMS && (path === "/social" || path.endsWith("/social") || path === "/focus-rooms")) return "social";
+      const searchParams = new URLSearchParams(location.search);
+      const querySec = searchParams.get("section");
+      if (querySec && NAV_ITEMS.some((n) => n.key === querySec)) return querySec;
       const hash = window.location.hash;
       const searchIdx = hash.indexOf("?");
       if (searchIdx !== -1) {
@@ -173,7 +182,7 @@ function DashboardInner({ user }: { user: User }) {
     if (path === "/analytics" || path.endsWith("/analytics")) {
       setActiveSection("analytics");
       return;
-    } else if (path === "/social" || path.endsWith("/social") || path === "/focus-rooms") {
+    } else if (FEATURE_FLAGS.ENABLE_VIDEO_ROOMS && (path === "/social" || path.endsWith("/social") || path === "/focus-rooms")) {
       setActiveSection("social");
       return;
     }
@@ -237,7 +246,37 @@ function DashboardInner({ user }: { user: User }) {
   const [notifFilter, setNotifFilter] = useState<"all" | "unread">("all");
   const { calculateLevel, calculateTotalXP, habits, loading: habitsLoading, getTodayStr, isHabitDueToday, addHabit, toggleCompletion } = useHabits();
   const { theme, toggleTheme } = useTheme();
-  const { notifications, unreadCount, markAsRead, markAllRead, clearAll, dismissNotification } = useNotifications();
+  const { notifications, activeBannerAlert, unreadCount, markAsRead, markAllRead, clearAll, dismissNotification } = useNotifications();
+  const [triageState, setTriageState] = useState<TriageState>(() => loadTriageState());
+
+  useEffect(() => {
+    const syncTriage = (e: Event) => {
+      const detail = (e as CustomEvent<TriageState>)?.detail;
+      setTriageState(detail ?? loadTriageState());
+    };
+    window.addEventListener("pps_triage_state_changed", syncTriage);
+    window.addEventListener("storage", syncTriage);
+    return () => {
+      window.removeEventListener("pps_triage_state_changed", syncTriage);
+      window.removeEventListener("storage", syncTriage);
+    };
+  }, []);
+
+  const hasHighSignalBanner = Boolean(
+    activeBannerAlert &&
+      (activeBannerAlert.priority === "urgent" ||
+        activeBannerAlert.priority === "high" ||
+        activeBannerAlert.type === "alarm" ||
+        activeBannerAlert.type === "curfew")
+  );
+
+  const activeTopBanner = resolveActiveTopBanner({
+    triageActive: triageState.isActive,
+    hasActiveNotificationBanner: Boolean(activeBannerAlert),
+    hasHighSignalNotificationBanner: hasHighSignalBanner,
+    isGuest: user.isGuest,
+    hasLifecycleNudge: false,
+  });
   const { profile } = useProfile();
   const { settings, loading: settingsLoading, completeOnboarding } = useUserSettings();
   const { isPro, refresh: refreshSub } = useSubscription();
@@ -279,6 +318,38 @@ function DashboardInner({ user }: { user: User }) {
   }, []);
 
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [collapsedCategories, setCollapsedCategories] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem("pps_sidebar_collapsed_cats");
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return ["Growth & Stats", "System"];
+  });
+
+  const toggleCategoryCollapse = useCallback((catName: string) => {
+    setCollapsedCategories((prev) => {
+      const next = prev.includes(catName) ? prev.filter((c) => c !== catName) : [...prev, catName];
+      try {
+        localStorage.setItem("pps_sidebar_collapsed_cats", JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const activeItem = NAV_ITEMS.find((n) => n.key === activeSection);
+    if (activeItem && collapsedCategories.includes(activeItem.category)) {
+      setCollapsedCategories((prev) => prev.filter((c) => c !== activeItem.category));
+    }
+  }, [activeSection, collapsedCategories]);
+
+  const [tourDone, setTourDone] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("pps_tooltip_tour_done") === "true";
+    } catch {
+      return false;
+    }
+  });
   const [showRitual, setShowRitual] = useState(false);
   const [showVoiceModal, setShowVoiceModal] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
@@ -290,7 +361,7 @@ function DashboardInner({ user }: { user: User }) {
     const createdAt = localStorage.getItem("pps_guest_created_at");
     if (!createdAt) return;
     const elapsed = Date.now() - new Date(createdAt).getTime();
-    if (elapsed >= 5 * 24 * 60 * 60 * 1000) {
+    if (elapsed >= TRIAL_DURATION_DAYS * 24 * 60 * 60 * 1000) {
       // Clear guest data and force redirect to login
       localStorage.removeItem("pps_guest");
       localStorage.removeItem("pps_guest_created_at");
@@ -303,8 +374,9 @@ function DashboardInner({ user }: { user: User }) {
 
   // Handle return from successful Stripe checkout (?upgraded=1)
   useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get("upgraded") === "1") {
+    const hashParams = new URLSearchParams(location.search);
+    const windowParams = new URLSearchParams(window.location.search);
+    if (hashParams.get("upgraded") === "1" || windowParams.get("upgraded") === "1") {
       refreshSub();
       setCelebration({
         show: true,
@@ -314,27 +386,37 @@ function DashboardInner({ user }: { user: User }) {
         icon: <Award className="w-12 h-12 text-pps-yellow mx-auto" />,
       });
       toast.success("Welcome to PPS Pro! All premium features unlocked.");
-      window.history.replaceState({}, document.title, window.location.pathname);
+      if (windowParams.get("upgraded") === "1") {
+        window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+      }
+      if (hashParams.get("upgraded") === "1") {
+        navigate("/dashboard", { replace: true });
+      }
     }
-  }, [refreshSub]);
+  }, [refreshSub, location.search, navigate]);
 
   const handleDismissRitual = useCallback(() => {
-    const today = new Date().toISOString().split("T")[0];
+    const today = getTodayStr();
     try {
       sessionStorage.setItem(`pps_ritual_dismissed_${today}`, "true");
+      localStorage.setItem(`pps_ritual_dismissed_${today}`, "true");
     } catch {}
     setShowRitual(false);
-  }, []);
+  }, [getTodayStr]);
 
   useEffect(() => {
     if (!settingsLoading && settings) {
-      setShowOnboarding(!settings.onboardingCompleted);
-      const today = new Date().toISOString().split("T")[0];
-      const isDismissed = sessionStorage.getItem(`pps_ritual_dismissed_${today}`) === "true";
-      // Only prompt morning ritual on the primary daily dashboard overview if not already dismissed in this session
-      setShowRitual(!isDismissed && settings.ritualLastDone !== today && activeSection === "dashboard");
+      const localOnboarded = localStorage.getItem("pps_onboarding_completed") === "true";
+      setShowOnboarding(!settings.onboardingCompleted && !localOnboarded);
+      const today = getTodayStr();
+      const isDismissed =
+        sessionStorage.getItem(`pps_ritual_dismissed_${today}`) === "true" ||
+        localStorage.getItem(`pps_ritual_dismissed_${today}`) === "true";
+      const hasAnyCompletion = habits.some((h) => Array.isArray(h.completedDates) && h.completedDates.length > 0);
+      // Do not block first-time users before their 1st habit completion; only auto-open if returning & not dismissed today
+      setShowRitual(!isDismissed && hasAnyCompletion && settings.ritualLastDone !== today && activeSection === "dashboard" && tourDone);
     }
-  }, [settingsLoading, settings, activeSection]);
+  }, [settingsLoading, settings, activeSection, habits, tourDone, getTodayStr]);
 
   const handleApplyTemplate = async (templateId: string) => {
     const template = HABIT_TEMPLATES.find((t) => t.id === templateId);
@@ -556,18 +638,17 @@ function DashboardInner({ user }: { user: User }) {
   // Navigation handler — allows sections to navigate to other sections safely
   const navigateToSection = useCallback((section: string) => {
     if (section === "focus" || section === "squad" || section === "study-squad") {
-      setActiveSection("social");
-      try { window.location.hash = "#/dashboard?section=social"; } catch {}
+      const target: SectionKey = FEATURE_FLAGS.ENABLE_VIDEO_ROOMS ? "social" : "tracker";
+      setActiveSection(target);
+      navigate(`/dashboard?section=${target}`, { replace: true });
     } else if (section === "pomodoro" || section === "timer") {
       setActiveSection("tracker");
-      try { window.location.hash = "#/dashboard?section=tracker"; } catch {}
+      navigate("/dashboard?section=tracker", { replace: true });
     } else if (NAV_ITEMS.some((n) => n.key === section)) {
       setActiveSection(section as SectionKey);
-      try {
-        window.location.hash = section === "dashboard" ? "#/dashboard" : `#/dashboard?section=${section}`;
-      } catch {}
+      navigate(section === "dashboard" ? "/dashboard" : `/dashboard?section=${section}`, { replace: true });
     }
-  }, []);
+  }, [navigate]);
 
   const renderSection = () => {
     const LoadingFallback = () => (
@@ -599,14 +680,19 @@ function DashboardInner({ user }: { user: User }) {
     );
 
     switch (activeSection) {
-      case "dashboard": return <DashboardSection onNavigate={navigateToSection} userEmail={user.email} />;
+      case "dashboard": return <DashboardSection onNavigate={navigateToSection} userEmail={user.email} suppressNudge={activeTopBanner === "triage" || activeTopBanner === "notification"} />;
       case "tracker": return <DailyTrackerSection onNavigate={navigateToSection} />;
-      case "calendar": return <CalendarSection />;
-      case "analytics": return <Suspense fallback={<LoadingFallback />}><AnalyticsSection /></Suspense>;
-      case "streak": return <Suspense fallback={<LoadingFallback />}><StreakSection /></Suspense>;
+      case "calendar": return <CalendarSection onNavigate={navigateToSection} />;
+      case "analytics": return <Suspense fallback={<LoadingFallback />}><AnalyticsSection onNavigate={navigateToSection} /></Suspense>;
+      case "streak": return <Suspense fallback={<LoadingFallback />}><StreakSection onNavigate={navigateToSection} /></Suspense>;
       case "achievements": return <Suspense fallback={<LoadingFallback />}><AchievementsSection /></Suspense>;
-      case "social": return <Suspense fallback={<LoadingFallback />}><SocialSection /></Suspense>;
-      case "reports": return <Suspense fallback={<LoadingFallback />}><ReportsSection /></Suspense>;
+      case "social":
+        return FEATURE_FLAGS.ENABLE_VIDEO_ROOMS ? (
+          <Suspense fallback={<LoadingFallback />}><SocialSection /></Suspense>
+        ) : (
+          <DashboardSection onNavigate={navigateToSection} userEmail={user.email} suppressNudge={activeTopBanner === "triage" || activeTopBanner === "notification"} />
+        );
+      case "reports": return <Suspense fallback={<LoadingFallback />}><ReportsSection onNavigate={navigateToSection} /></Suspense>;
       case "reflections": return <Suspense fallback={<LoadingFallback />}><ReflectionSection /></Suspense>;
       case "habits": return <Suspense fallback={<LoadingFallback />}><HabitManagerSection /></Suspense>;
       case "reminders": return <Suspense fallback={<LoadingFallback />}><ReminderSection /></Suspense>;
@@ -661,13 +747,16 @@ function DashboardInner({ user }: { user: User }) {
         <div className="flex items-center gap-2">
           <button
             className="p-1.5 rounded-xl bg-surface border border-border text-foreground hover:bg-muted cursor-pointer transition-colors"
+            type="button"
             onClick={() => setSidebarOpen(!sidebarOpen)}
             title="Toggle Sidebar"
+            aria-label="Toggle Sidebar"
+            aria-expanded={sidebarOpen}
           >
-            <span className="text-base leading-none">{sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}</span>
+            <span className="text-base leading-none" aria-hidden="true">{sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}</span>
           </button>
 
-          <Link to="/" title="PPS Home" className="flex items-center">
+          <Link to="/" title="PPS Home" aria-label="PPS Home" className="flex items-center">
             <BrandLogo size="xs" showText={false} variant="square" iconClassName="w-6 h-6" />
           </Link>
 
@@ -701,7 +790,7 @@ function DashboardInner({ user }: { user: User }) {
                       <button
                         key={item.key}
                         onClick={() => {
-                          setActiveSection(item.key);
+                          navigateToSection(item.key);
                           setShowMobileMenu(false);
                         }}
                         className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold transition-all text-left cursor-pointer ${
@@ -725,11 +814,12 @@ function DashboardInner({ user }: { user: User }) {
         </div>
 
         <div className="flex items-center gap-1.5">
-          <button onClick={toggleTheme} className="p-1.5 rounded-xl bg-surface border border-border text-foreground hover:bg-muted transition-colors cursor-pointer text-sm" title="Toggle theme">
-            {theme === "dark" ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+          <button type="button" onClick={toggleTheme} className="p-1.5 rounded-xl bg-surface border border-border text-foreground hover:bg-muted transition-colors cursor-pointer text-sm" title="Toggle theme" aria-label="Toggle theme">
+            {theme === "dark" ? <Sun className="w-5 h-5" aria-hidden="true" /> : <Moon className="w-5 h-5" aria-hidden="true" />}
           </button>
           <div ref={mobileNotifRef} className="relative z-[1010]">
             <button
+              type="button"
               onClick={() => setNotifOpen(!notifOpen)}
               className={`p-2 rounded-xl border transition-all cursor-pointer relative flex items-center justify-center ${
                 notifOpen
@@ -737,6 +827,8 @@ function DashboardInner({ user }: { user: User }) {
                   : "bg-surface border-border/80 text-foreground hover:bg-surface/80 hover:border-primary/40"
               }`}
               title="Notifications"
+              aria-label="Notifications"
+              aria-expanded={notifOpen}
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
@@ -825,9 +917,12 @@ function DashboardInner({ user }: { user: User }) {
             </Link>
             {/* Desktop Collapse Toggle */}
             <button
+              type="button"
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
               className="hidden md:flex p-1.5 rounded-lg border border-border/60 text-muted-foreground hover:text-foreground hover:bg-surface/80 transition-all cursor-pointer shadow-2xs"
               title={sidebarCollapsed ? "Expand Sidebar (Ctrl+B)" : "Collapse Sidebar (Ctrl+B)"}
+              aria-label={sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+              aria-expanded={!sidebarCollapsed}
             >
               {sidebarCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
             </button>
@@ -846,16 +941,24 @@ function DashboardInner({ user }: { user: User }) {
             <div className="space-y-3 px-3">
               {(["Core Workspace", "Focus & Social", "Growth & Stats", "System"] as const).map((categoryName) => {
                 const categoryItems = NAV_ITEMS.filter((item) => item.category === categoryName);
+                const isCatCollapsed = !sidebarCollapsed && collapsedCategories.includes(categoryName);
                 return (
                   <div key={categoryName} className="space-y-1">
                     {!sidebarCollapsed && (
-                      <div className="px-2.5 py-1 text-[9.5px] font-mono font-bold uppercase tracking-wider text-muted-foreground/70 flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={() => toggleCategoryCollapse(categoryName)}
+                        aria-expanded={!isCatCollapsed}
+                        className="w-full px-2.5 py-1 text-[9.5px] font-mono font-bold uppercase tracking-wider text-muted-foreground/70 hover:text-foreground flex items-center justify-between cursor-pointer transition-colors"
+                      >
                         <span>{categoryName}</span>
-                      </div>
+                        <ChevronDown className={`w-3 h-3 transition-transform duration-150 ${isCatCollapsed ? "-rotate-90" : ""}`} />
+                      </button>
                     )}
                     {sidebarCollapsed && (
                       <div className="w-5 h-[1px] bg-border/80 mx-auto my-1.5" />
                     )}
+                    {!isCatCollapsed && (
                     <ul className="list-none space-y-0.5 m-0 p-0">
                       {categoryItems.map((item, index) => {
                         const isActive = activeSection === item.key;
@@ -866,7 +969,7 @@ function DashboardInner({ user }: { user: User }) {
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ delay: index * 0.02, duration: 0.2 }}
                             onClick={() => {
-                              setActiveSection(item.key);
+                              navigateToSection(item.key);
                               setSidebarOpen(false);
                             }}
                             title={sidebarCollapsed ? item.label : undefined}
@@ -899,6 +1002,7 @@ function DashboardInner({ user }: { user: User }) {
                         );
                       })}
                     </ul>
+                    )}
                   </div>
                 );
               })}
@@ -908,7 +1012,7 @@ function DashboardInner({ user }: { user: User }) {
 
           {/* User & Pro Footer */}
           <div className="p-3 border-t border-border/80 bg-surface/40 flex-shrink-0">
-            {!isPro && !user.isGuest && !sidebarCollapsed && (
+            {!isPro && !user.isGuest && !sidebarCollapsed && habits.some((h) => h.completedDates.length > 0) && (
               <Link
                 to="/pricing"
                 className="flex items-center justify-center gap-1.5 mb-2.5 text-center text-[11px] font-bold bg-primary/10 text-primary border border-primary/25 py-1.5 px-3 rounded-xl hover:bg-primary/20 transition-all shadow-2xs"
@@ -935,7 +1039,7 @@ function DashboardInner({ user }: { user: User }) {
 
         {/* Main */}
         <div className="flex-1 flex flex-col overflow-hidden relative z-10">
-          <GuestTrialBanner />
+          {activeTopBanner === "trial" && <GuestTrialBanner />}
           {/* Top bar — desktop only (GitHub-Style) */}
           <header
             className="hidden md:flex items-center justify-between px-6 py-2.5 border-b border-border/80 bg-card/95 backdrop-blur-xl gap-3 sticky top-0 z-[100] shadow-xs"
@@ -949,14 +1053,21 @@ function DashboardInner({ user }: { user: User }) {
                 {(() => { const HeaderIcon = NAV_ITEMS.find((n) => n.key === activeSection)?.icon; return HeaderIcon ? <HeaderIcon className="w-3.5 h-3.5 text-primary" /> : null; })()}
                 <span>{NAV_ITEMS.find((n) => n.key === activeSection)?.label}</span>
               </span>
+              {isPro && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-mono font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 text-black px-2 py-0.5 rounded-full uppercase tracking-wider shadow-xs">
+                  <Crown className="w-3 h-3 fill-current" /> PRO
+                </span>
+              )}
             </div>
 
             {/* Right Tools: Theme + GitHub-Style Notifications + Logout */}
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={toggleTheme}
                 className="bg-surface border border-border/80 rounded-xl px-2.5 py-1.5 text-xs cursor-pointer hover:bg-surface/80 transition-colors flex items-center gap-1.5 text-foreground"
                 title="Toggle theme"
+                aria-label="Toggle theme"
               >
                 {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
@@ -964,6 +1075,7 @@ function DashboardInner({ user }: { user: User }) {
               {/* GitHub-Style Notification Center */}
               <div ref={desktopNotifRef} className="relative z-[110]">
                 <button
+                  type="button"
                   onClick={() => setNotifOpen(!notifOpen)}
                   className={`bg-surface border rounded-xl px-3 py-1.5 text-xs cursor-pointer transition-all flex items-center gap-1.5 relative ${
                     notifOpen
@@ -971,6 +1083,8 @@ function DashboardInner({ user }: { user: User }) {
                       : "border-border/80 hover:bg-surface/80 text-foreground"
                   }`}
                   title="Notifications"
+                  aria-label="Notifications"
+                  aria-expanded={notifOpen}
                 >
                   <Bell className="w-3.5 h-3.5" />
                   {unreadCount > 0 && (
@@ -1009,7 +1123,11 @@ function DashboardInner({ user }: { user: User }) {
                 </AnimatePresence>
               </div>
 
+              {/* Sync Status Badge */}
+              <SyncBadge />
+
               <button
+                type="button"
                 onClick={logout}
                 className="bg-surface border border-border/80 rounded-xl px-3 py-1.5 text-xs cursor-pointer hover:bg-destructive/10 hover:border-destructive/30 hover:text-destructive transition-colors flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
                 title="Log out"
@@ -1020,7 +1138,7 @@ function DashboardInner({ user }: { user: User }) {
           </header>
 
           <main className="flex-1 px-4 py-3.5 md:px-7 md:py-4 md:pb-8 overflow-y-auto overflow-x-hidden max-w-full" style={{ paddingBottom: 'max(7rem, calc(7rem + env(safe-area-inset-bottom)))' }}>
-            <NotificationBar onNavigate={navigateToSection} />
+            {activeTopBanner === "notification" && <NotificationBar onNavigate={navigateToSection} />}
             <AnimatedSection sectionKey={activeSection}>
               <SectionErrorBoundary key={activeSection} sectionName={activeSection} onGoHome={() => setActiveSection("dashboard")}>
                 {renderSection()}
@@ -1034,7 +1152,7 @@ function DashboardInner({ user }: { user: User }) {
       <div className="fixed bottom-0 left-0 right-0 z-[1000] md:hidden bg-card/95 backdrop-blur-2xl border-t border-border/80 px-2 py-1.5 flex items-center justify-around shadow-2xl safe-area-bottom">
         {/* Tab 1: Today */}
         <button
-          onClick={() => setActiveSection("dashboard")}
+          onClick={() => navigateToSection("dashboard")}
           className={`flex flex-col items-center justify-center p-1.5 rounded-xl text-[10.5px] font-mono font-bold transition-all cursor-pointer ${
             activeSection === "dashboard" ? "text-primary font-black scale-105" : "text-muted-foreground hover:text-foreground"
           }`}
@@ -1046,7 +1164,7 @@ function DashboardInner({ user }: { user: User }) {
 
         {/* Tab 2: Focus Pomodoro */}
         <button
-          onClick={() => setActiveSection("tracker")}
+          onClick={() => navigateToSection("tracker")}
           className={`flex flex-col items-center justify-center p-1.5 rounded-xl text-[10.5px] font-mono font-bold transition-all cursor-pointer ${
             activeSection === "tracker" ? "text-primary font-black scale-105" : "text-muted-foreground hover:text-foreground"
           }`}
@@ -1058,7 +1176,7 @@ function DashboardInner({ user }: { user: User }) {
 
         {/* Tab 3: Habit Architect */}
         <button
-          onClick={() => setActiveSection("habits")}
+          onClick={() => navigateToSection("habits")}
           className={`flex flex-col items-center justify-center p-1.5 rounded-xl text-[10.5px] font-mono font-bold transition-all cursor-pointer ${
             activeSection === "habits" ? "text-primary font-black scale-105" : "text-muted-foreground hover:text-foreground"
           }`}
@@ -1070,7 +1188,7 @@ function DashboardInner({ user }: { user: User }) {
 
         {/* Tab 4: Analytics Stats */}
         <button
-          onClick={() => setActiveSection("analytics")}
+          onClick={() => navigateToSection("analytics")}
           className={`flex flex-col items-center justify-center p-1.5 rounded-xl text-[10.5px] font-mono font-bold transition-all cursor-pointer ${
             activeSection === "analytics" ? "text-primary font-black scale-105" : "text-muted-foreground hover:text-foreground"
           }`}
@@ -1131,7 +1249,7 @@ function DashboardInner({ user }: { user: User }) {
                   { key: "calendar", icon: Calendar, label: "Calendar" },
                   { key: "streak", icon: Flame, label: "Streak Engine" },
                   { key: "achievements", icon: Award, label: "Achievements" },
-                  { key: "social", icon: Users, label: "Study Rooms" },
+                  ...(FEATURE_FLAGS.ENABLE_VIDEO_ROOMS ? [{ key: "social", icon: Users, label: "Study Rooms" }] : []),
                   { key: "reflections", icon: BookOpen, label: "Reflections" },
                   { key: "reports", icon: FileText, label: "Reports" },
                   { key: "reminders", icon: Bell, label: "Circadian" },
@@ -1140,7 +1258,7 @@ function DashboardInner({ user }: { user: User }) {
                   <button
                     key={tool.key}
                     onClick={() => {
-                      setActiveSection(tool.key as any);
+                      navigateToSection(tool.key);
                       setShowMobileMoreSheet(false);
                     }}
                     className={`p-3 rounded-2xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-1 shadow-2xs ${
@@ -1157,14 +1275,14 @@ function DashboardInner({ user }: { user: User }) {
 
               {/* Ecosystem Quick Links */}
               <div className="pt-2 border-t border-border/60 flex items-center justify-between gap-2 text-xs font-bold">
-                <Link
+                {FEATURE_FLAGS.ENABLE_TEACHER_MARKETPLACE && (<Link
                   to="/marketplace"
                   onClick={() => setShowMobileMoreSheet(false)}
                   className="flex-1 py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-center font-mono hover:bg-amber-500/25 flex items-center justify-center gap-1.5"
                 >
                   <GraduationCap className="w-3.5 h-3.5" />
                   <span>Mentors Hub</span>
-                </Link>
+                </Link>)}
                 <Link
                   to="/roadmap"
                   onClick={() => setShowMobileMoreSheet(false)}
@@ -1178,15 +1296,35 @@ function DashboardInner({ user }: { user: User }) {
           </>
         )}
       </AnimatePresence>
-      <FloatingMiniTimer activeSection={activeSection} onNavigate={(s) => setActiveSection(s as any)} />
-      <FloatingCallPiP />
+            <GuidedTooltipTour
+        visible={
+          activeSection === "dashboard" &&
+          !showOnboarding &&
+          !isPro &&
+          !tourDone &&
+          (user.isGuest || localStorage.getItem("pps_user_entry_mode") === "free")
+        }
+        completedTodayCount={habits.filter((h) => h.completedDates.includes(todayStr)).length}
+        xp={xp}
+        maxStreak={habits.reduce((m, h) => Math.max(m, h.streak || 0), 0)}
+        onFinish={() => {
+          setTourDone(true);
+          try {
+            localStorage.setItem("pps_tooltip_tour_done", "true");
+          } catch {}
+        }}
+      />
+      <FloatingMiniTimer activeSection={activeSection} onNavigate={(s) => navigateToSection(s)} />
+      {FEATURE_FLAGS.ENABLE_VIDEO_ROOMS && <FloatingCallPiP />}
       <AiChatWidget />
 
       {/* Voice Commands FAB button (positioned above mobile dock on small screens) */}
       <button
+        type="button"
         onClick={() => setShowVoiceModal(true)}
         className="fixed bottom-20 md:bottom-6 left-5 md:left-6 z-[999] w-11 h-11 md:w-12 md:h-12 rounded-full bg-gradient-to-br from-primary to-accent text-white flex items-center justify-center shadow-xl hover:scale-105 transition-all cursor-pointer border border-primary/40"
         title="Voice Commands Studio"
+        aria-label="Voice Commands Studio"
       >
         <Mic className="w-4 h-4 md:w-5 md:h-5" />
       </button>
@@ -1194,11 +1332,11 @@ function DashboardInner({ user }: { user: User }) {
       <VoiceControlModal
         isOpen={showVoiceModal}
         onClose={() => setShowVoiceModal(false)}
-        onNavigate={(s) => setActiveSection(s as any)}
+        onNavigate={(s) => navigateToSection(s)}
       />
 
       {/* Power User Keyboard Shortcuts (?) */}
-      <KeyboardShortcutsModal onNavigate={(s) => setActiveSection(s as any)} />
+      <KeyboardShortcutsModal onNavigate={(s) => navigateToSection(s)} />
     </>
   );
 }

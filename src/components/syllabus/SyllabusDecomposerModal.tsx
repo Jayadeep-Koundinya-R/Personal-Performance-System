@@ -8,7 +8,7 @@ import {
   getBlueprintTopics,
   SyllabusItem,
 } from '@/lib/syllabus/syllabusParser';
-import { BookOpen, Sparkles, X, CheckCircle2, Calendar, ArrowRight, Layers, FileText } from 'lucide-react';
+import { BookOpen, Sparkles, X, CheckCircle2, Calendar, ArrowRight, Layers, FileText, GraduationCap, Laptop, Landmark, Rocket } from 'lucide-react';
 import { toast } from 'sonner';
 
 export interface SyllabusDecomposerModalProps {
@@ -159,7 +159,7 @@ export const SyllabusDecomposerModal: React.FC<SyllabusDecomposerModalProps> = (
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                🎓 Curated Blueprints
+                Curated Blueprints
               </button>
               <button
                 type="button"
@@ -170,7 +170,7 @@ export const SyllabusDecomposerModal: React.FC<SyllabusDecomposerModalProps> = (
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                ✍️ Paste Custom Syllabus
+                Paste Custom Syllabus
               </button>
             </div>
 
@@ -215,7 +215,9 @@ export const SyllabusDecomposerModal: React.FC<SyllabusDecomposerModalProps> = (
                             : 'bg-surface border-border hover:border-primary/50'
                         }`}
                       >
-                        <span className="text-2xl flex-shrink-0 mt-0.5">{b.icon}</span>
+                        <div className="w-9 h-9 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center flex-shrink-0 mt-0.5">
+                          {b.icon === "graduation" ? <GraduationCap className="w-5 h-5" /> : b.icon === "laptop" ? <Laptop className="w-5 h-5" /> : b.icon === "landmark" ? <Landmark className="w-5 h-5" /> : <Rocket className="w-5 h-5" />}
+                        </div>
                         <div className="min-w-0">
                           <h4 className="text-xs font-black text-foreground truncate">{b.title}</h4>
                           <p className="text-[10px] text-muted-foreground line-clamp-2 mt-0.5">
@@ -298,7 +300,7 @@ export const SyllabusDecomposerModal: React.FC<SyllabusDecomposerModalProps> = (
                 <span>
                   {isInjecting
                     ? 'Injecting Habits...'
-                    : `🚀 Inject ${totalDays}-Day Syllabus Track into Workspace`}
+                    : `Inject ${totalDays}-Day Syllabus Track into Workspace`}
                 </span>
                 <ArrowRight className="w-4 h-4 ml-1" />
               </button>

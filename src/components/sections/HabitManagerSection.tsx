@@ -1,8 +1,8 @@
 /*
-  ⚙️ Habit Architect & Routine Hub
+  Habit Architect & Routine Hub
   
   Features:
-  - Atomic Habit Stacking Builder (Trigger ➔ Action ➔ Reward)
+  - Atomic Habit Stacking Builder (Trigger -> Action -> Reward)
   - Micro-Goal Unit Tracking (Target + Units e.g. 2000 ml, 15 pages)
   - Curated Routine Starter Bundles (Morning Hero, Deep Work Beast, Evening Recovery)
   - Live Search & Category Filter Tabs
@@ -16,7 +16,7 @@ import { useHabits, Habit } from "@/hooks/use-habits";
 import { useSubscription } from "@/hooks/use-subscription";
 import { HABIT_TEMPLATES, HabitTemplate } from "@/lib/habitTemplates";
 import { Button } from "@/components/ui/button";
-import { Search, Plus, Sparkles, Layers, Check, Edit2, Trash2, Archive, Bell, Clock, Calendar, Shield, Tag, Zap, Settings2, Hourglass, Folder, Link, Rocket, Sunrise, Sun, Moon } from "lucide-react";
+import { Search, Plus, Sparkles, Layers, Check, Edit2, Trash2, Archive, Bell, Clock, Calendar, Shield, Tag, Zap, Settings2, Hourglass, Folder, Link, Rocket, Sunrise, Sun, Moon, X } from "lucide-react";
 import { toast } from "sonner";
 import EmptyState from "@/components/EmptyState";
 import { CustomSelect } from "@/components/ui/CustomSelect";
@@ -256,7 +256,7 @@ const HabitManagerSection = () => {
             </span>
           </h1>
           <p className="text-xs text-muted-foreground font-medium mt-0.5">
-            Build atomic habit stacks (Trigger ➔ Action), install routine bundles, and configure smart alarms
+            Build atomic habit stacks (Trigger &rarr; Action), install routine bundles, and configure smart alarms
           </p>
         </div>
 
@@ -295,7 +295,7 @@ const HabitManagerSection = () => {
                   <Zap className="w-3 h-3 inline" />
                   <span>Atomic Habit Architect Builder</span>
               </h3>
-              <span className="text-xs font-mono font-bold text-primary">Formula: Trigger ➔ Action</span>
+              <span className="text-xs font-mono font-bold text-primary">Formula: Trigger -&gt; Action</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -444,12 +444,12 @@ const HabitManagerSection = () => {
                   </div>
                   <div className="flex items-center gap-1.5 flex-wrap">
                     {[
-                      { label: (<><Sunrise className="w-3 h-3 inline" /> Morning (08–12)</>), start: "08:00", end: "12:00" },
-                      { label: (<><Sun className="w-3 h-3 inline" /> Afternoon (13–16)</>), start: "13:00", end: "16:00" },
-                      { label: (<><Moon className="w-3 h-3 inline" /> Evening (17–21)</>), start: "17:00", end: "21:00" },
+                      { id: "morning", label: (<><Sunrise className="w-3 h-3 inline" /> Morning (08–12)</>), start: "08:00", end: "12:00" },
+                      { id: "afternoon", label: (<><Sun className="w-3 h-3 inline" /> Afternoon (13–16)</>), start: "13:00", end: "16:00" },
+                      { id: "evening", label: (<><Moon className="w-3 h-3 inline" /> Evening (17–21)</>), start: "17:00", end: "21:00" },
                     ].map((preset) => (
                       <Button
-                        key={preset.label}
+                        key={preset.id}
                         type="button"
                         variant={windowStart === preset.start && windowEnd === preset.end ? "default" : "outline"}
                         size="sm"
@@ -651,8 +651,8 @@ const HabitManagerSection = () => {
                 {/* Footer Controls */}
                 <div className="pt-2 border-t border-border/40 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-mono font-bold text-pps-green">
-                      ✓ {h.completedDates.length} Done
+                    <span className="text-[11px] font-mono font-bold text-pps-green inline-flex items-center gap-1">
+                      <Check className="w-3 h-3" /> {h.completedDates.length} Done
                     </span>
                     <Button
                       onClick={() => {
@@ -751,7 +751,7 @@ const HabitManagerSection = () => {
                   size="sm"
                   className="text-muted-foreground hover:text-foreground text-sm font-bold p-1 cursor-pointer"
                 >
-                  ✕
+                  <X className="w-4 h-4" />
                 </Button>
               </div>
 
@@ -770,7 +770,7 @@ const HabitManagerSection = () => {
                     <div className="space-y-1">
                       {b.habits.map((h) => (
                         <div key={h.name} className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                          <span>✓</span> <span>{h.name}</span>
+                          <Check className="w-3.5 h-3.5 text-pps-green shrink-0" /> <span>{h.name}</span>
                         </div>
                       ))}
                     </div>
@@ -815,7 +815,7 @@ const HabitManagerSection = () => {
                         onClick={() => setEditHabit(null)}
                         className="text-muted-foreground hover:text-foreground text-sm font-bold"
                       >
-                        ✕
+                        <X className="w-4 h-4" />
                       </Button>
               </div>
 

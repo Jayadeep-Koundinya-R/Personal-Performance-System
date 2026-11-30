@@ -1,14 +1,14 @@
 /*
-  📅 Masterwork Performance Calendar & Circadian Time-Block Planner
+  Masterwork Performance Calendar & Circadian Time-Block Planner
   
   Features:
   - High-Contrast Crisp Typography (Fixed low-contrast grey text for high visibility)
   - 3 View Modes: Month Grid Matrix, Weekly Circadian Time-Block Schedule, Agenda Stream
   - Circadian Time-Block Mapping:
-    - 🌅 Morning (6am–12pm): Deep Focus & Peak Clarity
-    - ☀️ Afternoon (12pm–6pm): Execution & Stamina
-    - 🌙 Evening (6pm–12am): Recovery & Wind-Down
-  - Interactive Habit Pills in Weekly Schedule with 1-Click Checkbox & ⚡ Focus Launcher
+    - Morning (6am–12pm): Deep Focus & Peak Clarity
+    - Afternoon (12pm–6pm): Execution & Stamina
+    - Evening (6pm–12am): Recovery & Wind-Down
+  - Interactive Habit Pills in Weekly Schedule with 1-Click Checkbox & Focus Launcher
   - Interactive Day Modal for Retroactive Habit Toggling
   - Category & Single-Habit Inspector Filters
   - Monthly Performance Summary Metrics
@@ -19,8 +19,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useHabits } from "@/hooks/use-habits";
 import { useFocusTimer } from "@/hooks/use-focus-timer";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Clock, ListFilter, Zap, Award, Flame, BarChart2, Sunrise, Sun, Moon } from "lucide-react";
+import EmptyState from "@/components/EmptyState";
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Clock, ListFilter, Zap, Award, Flame, BarChart2, Sunrise, Sun, Moon, Check, X } from "lucide-react";
 import { toast } from "sonner";
+import { formatLocalDate } from "@/lib/dashboard/recommendations";
 
 type ViewMode = "month" | "weekly" | "agenda";
 
@@ -43,7 +45,11 @@ function getCircadianBlock(habit: any): "morning" | "afternoon" | "evening" {
   return "evening";
 }
 
-const CalendarSection = () => {
+interface CalendarSectionProps {
+  onNavigate?: (section: string) => void;
+}
+
+const CalendarSection = ({ onNavigate }: CalendarSectionProps) => {
   const { habits, toggleCompletion, getTodayStr } = useHabits();
   const timer = useFocusTimer();
   const todayStr = getTodayStr();
@@ -183,7 +189,7 @@ const CalendarSection = () => {
     for (let i = 0; i < 7; i++) {
       const d = new Date(sunday);
       d.setDate(sunday.getDate() + i);
-      const ds = d.toISOString().split("T")[0];
+      const ds = formatLocalDate(d);
       week.push({
         dateStr: ds,
         dayName: DAYS_OF_WEEK[i],
@@ -239,6 +245,16 @@ const CalendarSection = () => {
         </div>
       </div>
 
+      {habits.length === 0 ? (
+        <EmptyState
+          icon={<CalendarIcon className="w-8 h-8" />}
+          title="Your performance calendar is empty"
+          description="Create your first habit to map circadian focus blocks and track your monthly consistency heatmap."
+          actionLabel="Create Your First Habit"
+          onAction={() => onNavigate?.("dashboard")}
+        />
+      ) : (
+        <>
       {/* ── CONTROLS & FILTER BAR ── */}
       <div className="bg-card border border-border p-4 rounded-2xl shadow-xs space-y-3">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
@@ -406,7 +422,7 @@ const CalendarSection = () => {
 
                   {day.completions > 0 ? (
                     <div className="text-[11px] font-extrabold font-mono flex items-center gap-0.5">
-                      <span>✓</span>
+                      <Check className="w-3 h-3" />
                       <span>{day.completions}</span>
                     </div>
                   ) : (
@@ -499,11 +515,11 @@ const CalendarSection = () => {
 
                     {/* Circadian Time Blocks */}
 {([
-  { title: (<><Sunrise className="w-3 h-3 inline" /> MORNING</>), time: "6am–12pm", color: "text-secondary", habits: morningHabits },
-  { title: (<><Sun className="w-3 h-3 inline" /> AFTERNOON</>), time: "12pm–6pm", color: "text-pps-orange", habits: afternoonHabits },
-  { title: (<><Moon className="w-3 h-3 inline" /> EVENING</>), time: "6pm–12am", color: "text-accent", habits: eveningHabits },
+  { id: "morning", title: (<><Sunrise className="w-3 h-3 inline" /> MORNING</>), time: "6am–12pm", color: "text-secondary", habits: morningHabits },
+  { id: "afternoon", title: (<><Sun className="w-3 h-3 inline" /> AFTERNOON</>), time: "12pm–6pm", color: "text-pps-orange", habits: afternoonHabits },
+  { id: "evening", title: (<><Moon className="w-3 h-3 inline" /> EVENING</>), time: "6pm–12am", color: "text-accent", habits: eveningHabits },
 ]).map((block) => (
-                      <div key={block.title} className="space-y-1.5">
+                      <div key={block.id} className="space-y-1.5">
                         <div className="flex items-center justify-between">
                           <span className={`text-[9.5px] font-mono font-extrabold uppercase ${block.color}`}>
                             {block.title}
@@ -531,7 +547,7 @@ const CalendarSection = () => {
                                       className={`w-4 h-4 rounded border flex items-center justify-center cursor-pointer text-[10px] font-bold ${isDone ? "bg-pps-green border-pps-green text-foreground" : "border-border hover:border-primary"}`}
                                       title="Toggle completion for this date"
                                     >
-                                      {isDone && "✓"}
+                                      {isDone && <Check className="w-3 h-3" />}
                                     </Button>
                                     <div className="truncate min-w-0">
                                       <div className={`truncate max-w-[85px] ${isDone ? "line-through opacity-80" : ""}`}>
@@ -613,8 +629,8 @@ const CalendarSection = () => {
                     </div>
 
                     <div className="flex items-center gap-2 flex-shrink-0 font-mono">
-                      <span className="text-xs font-bold text-pps-green bg-pps-green/15 border border-pps-green/30 px-2.5 py-1 rounded-xl">
-                        ✓ {d.completions} Completed
+                      <span className="text-xs font-bold text-pps-green bg-pps-green/15 border border-pps-green/30 px-2.5 py-1 rounded-xl inline-flex items-center gap-1">
+                        <Check className="w-3 h-3" /> {d.completions} Completed
                       </span>
                     </div>
                   </div>
@@ -662,7 +678,7 @@ const CalendarSection = () => {
                   size="sm"
                   className="text-muted-foreground hover:text-foreground text-sm font-bold p-1 cursor-pointer"
                 >
-                  ✕
+                  <X className="w-4 h-4" />
                 </Button>
               </div>
 
@@ -690,7 +706,7 @@ const CalendarSection = () => {
                       >
                         <div className="flex items-center gap-2.5">
                           <div className={`w-5 h-5 rounded-md border flex items-center justify-center text-xs font-bold ${isDone ? "bg-primary border-primary text-white" : "border-border"}`}>
-                            {isDone && "✓"}
+                            {isDone && <Check className="w-3 h-3" />}
                           </div>
                           <span className={isDone ? "line-through opacity-80" : ""}>{habit.name}</span>
                         </div>
@@ -711,7 +727,7 @@ const CalendarSection = () => {
                           </Button>
 
                           <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${isDone ? "bg-pps-green/20 text-pps-green font-bold border border-pps-green/30" : "bg-muted text-muted-foreground"}`}>
-                            {isDone ? "+10 XP ✓" : "Pending"}
+                            {isDone ? "+10 XP" : "Pending"}
                           </span>
                         </div>
                       </div>
@@ -734,6 +750,8 @@ const CalendarSection = () => {
           </motion.div>
         )}
       </AnimatePresence>
+        </>
+      )}
     </div>
   );
 };

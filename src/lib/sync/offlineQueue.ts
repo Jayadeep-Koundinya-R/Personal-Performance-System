@@ -16,6 +16,7 @@ export interface OfflineMutation {
 
 const STORAGE_KEY = "pps_offline_mutation_queue";
 const MAX_RETRIES = 5;
+let activeFlushPromise: Promise<{ processed: number; failed: number }> | null = null;
 
 /**
  * Retrieve all pending mutations in the offline queue.
@@ -61,6 +62,17 @@ export function enqueueOfflineMutation(
   const queue = getOfflineQueue();
   queue.push(mutation);
   saveOfflineQueue(queue);
+
+  // Best-effort Service Worker Background Sync registration when supported
+  if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+    navigator.serviceWorker.ready
+      .then((reg: any) => {
+        if (reg && "sync" in reg && reg.sync?.register) {
+          return reg.sync.register("pps-offline-sync");
+        }
+      })
+      .catch(() => {});
+  }
 
   return mutation;
 }
@@ -137,11 +149,39 @@ async function defaultReplayMutation(mutation: OfflineMutation): Promise<boolean
         }
       }
 
-      case "LOG_FOCUS_SPRINT": {
-        const { durationMinutes, taskName, userId, habitId } = mutation.payload;
-        if (!userId) return true;
+      case "CREATE_HABIT": {
+        const { userId, payload, fallbackPayload } = mutation.payload;
+        if (!userId || !payload) return true;
 
-        // In v1.0, logs focus sessions to telemetry or user metrics
+        let { error } = await supabase.from("habits").insert(payload);
+        if (
+          error &&
+          fallbackPayload &&
+          (error.message?.includes("column") ||
+            error.message?.includes("schema cache") ||
+            error.code === "PGRST204")
+        ) {
+          const fallbackRes = await supabase.from("habits").insert(fallbackPayload);
+          error = fallbackRes.error;
+        }
+        return !error;
+      }
+
+      case "UPDATE_HABIT": {
+        const { habitId, userId, updates } = mutation.payload;
+        if (!habitId || !userId || !updates) return true;
+
+        const { error } = await supabase
+          .from("habits")
+          .update(updates)
+          .eq("id", habitId)
+          .eq("user_id", userId);
+        return !error;
+      }
+
+      case "LOG_FOCUS_SPRINT": {
+        const { userId } = mutation.payload;
+        if (!userId) return true;
         return true;
       }
 
@@ -155,8 +195,7 @@ async function defaultReplayMutation(mutation: OfflineMutation): Promise<boolean
 }
 
 /**
- * Flush all pending mutations in the queue.
- * Automatically called when connectivity is re-established.
+ * Flush all pending mutations in the queue (serialized via mutex to prevent duplicate replays).
  */
 export async function flushOfflineQueue(
   customHandler?: (mutation: OfflineMutation) => Promise<boolean>
@@ -166,20 +205,34 @@ export async function flushOfflineQueue(
     return { processed: 0, failed: 0 };
   }
 
-  const queue = getOfflineQueue();
-  if (queue.length === 0) return { processed: 0, failed: 0 };
+  if (activeFlushPromise) {
+    return activeFlushPromise;
+  }
 
-  const handler = customHandler || defaultReplayMutation;
-  const remainingQueue: OfflineMutation[] = [];
-  let processed = 0;
-  let failed = 0;
+  activeFlushPromise = (async () => {
+    const queue = getOfflineQueue();
+    if (queue.length === 0) return { processed: 0, failed: 0 };
 
-  for (const mutation of queue) {
-    try {
-      const success = await handler(mutation);
-      if (success) {
-        processed++;
-      } else {
+    const handler = customHandler || defaultReplayMutation;
+    const remainingQueue: OfflineMutation[] = [];
+    let processed = 0;
+    let failed = 0;
+
+    for (const mutation of queue) {
+      try {
+        const success = await handler(mutation);
+        if (success) {
+          processed++;
+        } else {
+          if (mutation.retryCount + 1 < MAX_RETRIES) {
+            remainingQueue.push({
+              ...mutation,
+              retryCount: mutation.retryCount + 1,
+            });
+          }
+          failed++;
+        }
+      } catch {
         if (mutation.retryCount + 1 < MAX_RETRIES) {
           remainingQueue.push({
             ...mutation,
@@ -188,30 +241,30 @@ export async function flushOfflineQueue(
         }
         failed++;
       }
-    } catch {
-      if (mutation.retryCount + 1 < MAX_RETRIES) {
-        remainingQueue.push({
-          ...mutation,
-          retryCount: mutation.retryCount + 1,
-        });
-      }
-      failed++;
     }
-  }
 
-  saveOfflineQueue(remainingQueue);
-  return { processed, failed };
+    // Preserve any new mutations queued while flushing was in progress
+    const currentIds = new Set(queue.map((m) => m.id));
+    const newlyAdded = getOfflineQueue().filter((m) => !currentIds.has(m.id));
+    saveOfflineQueue([...remainingQueue, ...newlyAdded]);
+    return { processed, failed };
+  })().finally(() => {
+    activeFlushPromise = null;
+  });
+
+  return activeFlushPromise;
 }
 
 /**
- * Register global 'online' listener to auto-flush the mutation queue.
+ * Register global 'online' and visibility listeners to auto-flush the mutation queue.
  */
 export function initOfflineSyncListener(
   handler?: (mutation: OfflineMutation) => Promise<boolean>
 ): () => void {
   if (typeof window === "undefined") return () => {};
 
-  const handleOnline = () => {
+  const triggerFlush = () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
     flushOfflineQueue(handler).then((result) => {
       if (result.processed > 0) {
         window.dispatchEvent(
@@ -221,6 +274,20 @@ export function initOfflineSyncListener(
     });
   };
 
-  window.addEventListener("online", handleOnline);
-  return () => window.removeEventListener("online", handleOnline);
+  const handleVisibility = () => {
+    if (typeof document !== "undefined" && document.visibilityState === "visible") {
+      triggerFlush();
+    }
+  };
+
+  window.addEventListener("online", triggerFlush);
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", handleVisibility);
+  }
+  return () => {
+    window.removeEventListener("online", triggerFlush);
+    if (typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", handleVisibility);
+    }
+  };
 }

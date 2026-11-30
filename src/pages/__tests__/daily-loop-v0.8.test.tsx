@@ -180,10 +180,10 @@ describe("v0.8 Focused Daily Loop UI Verification Suite", () => {
     expect(sessionStorage.getItem(sessionKey)).toBe("true");
   });
 
-  it("Task 0.8.3: Guest trial expiry logic enforces strict 5-day expiration", () => {
-    const TRIAL_MS = 5 * 24 * 60 * 60 * 1000;
-    const sixDaysAgo = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString();
-    const elapsed = Date.now() - new Date(sixDaysAgo).getTime();
+  it("Task 0.8.3: Guest trial expiry logic enforces strict 7-day expiration", () => {
+    const TRIAL_MS = 7 * 24 * 60 * 60 * 1000;
+    const eightDaysAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString();
+    const elapsed = Date.now() - new Date(eightDaysAgo).getTime();
 
     expect(elapsed).toBeGreaterThan(TRIAL_MS);
   });

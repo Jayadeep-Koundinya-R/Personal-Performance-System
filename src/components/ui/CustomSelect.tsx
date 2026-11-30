@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Check, ChevronDown } from "lucide-react";
 
 interface Option {
   value: string;
@@ -38,7 +39,7 @@ export function CustomSelect({ value, onChange, options = [], placeholder = "Sel
         className="bg-surface border border-border px-3 py-2.5 rounded-lg text-foreground text-[13.5px] font-display outline-none focus:border-primary w-full text-left flex items-center justify-between cursor-pointer hover:border-primary/40 transition-colors"
       >
         <span>{selectedOption ? selectedOption.label : placeholder}</span>
-        <span className={`text-[10px] transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}>▼</span>
+        <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
       </button>
 
       <AnimatePresence>
@@ -62,7 +63,7 @@ export function CustomSelect({ value, onChange, options = [], placeholder = "Sel
                 className={`w-full text-left px-3.5 py-2 text-[13.5px] hover:bg-primary/10 transition-colors bg-transparent border-none cursor-pointer flex items-center justify-between ${opt?.value === value ? "text-primary font-semibold" : "text-foreground"}`}
               >
                 <span>{opt?.label}</span>
-                {opt?.value === value && <span className="text-primary font-bold">✓</span>}
+                {opt?.value === value && <Check className="w-3.5 h-3.5 text-primary" />}
               </button>
             ))}
           </motion.div>

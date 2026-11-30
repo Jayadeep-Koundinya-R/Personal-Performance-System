@@ -262,8 +262,8 @@ export async function dispatchCoachMessage(options: {
       }
 
       // If Edge Function flagged fallback (e.g. GEMINI_NOT_CONFIGURED or PRO_REQUIRED)
-      if (data?.fallback) {
-        console.log("ℹ️ Pro AI Edge Function returned fallback indicator:", data.message);
+      if (data?.fallback && import.meta.env.DEV) {
+        console.debug("Pro AI Edge Function returned fallback indicator:", data.message);
       }
     } catch (edgeError) {
       console.warn("⚠️ Pro AI Edge Function unavailable, falling back to local engine:", edgeError);

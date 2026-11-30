@@ -4,21 +4,52 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { GoogleGenerativeAI } from "npm:@google/generative-ai";
 
 const ALLOWED_ORIGINS = [
+  "https://personal-performance-system-alpha.vercel.app",
+  "https://upalakshya.com",
+  "https://www.upalakshya.com",
   "https://jayadeep-koundinya-r.github.io",
   "http://localhost:5173",
+  "http://localhost:8080",
   "capacitor://localhost",
+  "https://localhost",
   "http://localhost",
 ];
 
+function isAllowedOrigin(origin: string): boolean {
+  if (!origin) return false;
+  if (ALLOWED_ORIGINS.includes(origin)) return true;
+  return /^https:\/\/[a-z0-9-]+(?:--[a-z0-9-]+)?\.vercel\.app$/i.test(origin);
+}
+
 function getCorsHeaders(req: Request) {
   const origin = req.headers.get("origin") || "";
-  const allowOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  const allowOrigin = isAllowedOrigin(origin) ? origin : ALLOWED_ORIGINS[0];
 
   return {
     "Access-Control-Allow-Origin": allowOrigin,
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-hub-signature-256",
     "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
   };
+}
+
+async function verifyGithubSignature(secret: string, rawBody: string, signatureHeader: string | null): Promise<boolean> {
+  if (!signatureHeader?.startsWith("sha256=")) return false;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sigBuf = await crypto.subtle.sign("HMAC", key, enc.encode(rawBody));
+  const expected = "sha256=" + Array.from(new Uint8Array(sigBuf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  if (expected.length !== signatureHeader.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) {
+    diff |= expected.charCodeAt(i) ^ signatureHeader.charCodeAt(i);
+  }
+  return diff === 0;
 }
 
 Deno.serve(async (req: Request) => {
@@ -30,7 +61,27 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const payload = await req.json();
+    const rawBody = await req.text();
+    const webhookSecret = Deno.env.get("GITHUB_WEBHOOK_SECRET");
+    if (!webhookSecret) {
+      return new Response(JSON.stringify({ error: "GITHUB_WEBHOOK_SECRET not configured" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 503,
+      });
+    }
+    const sigValid = await verifyGithubSignature(
+      webhookSecret,
+      rawBody,
+      req.headers.get("x-hub-signature-256")
+    );
+    if (!sigValid) {
+      return new Response(JSON.stringify({ error: "Invalid webhook signature" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401,
+      });
+    }
+
+    const payload = JSON.parse(rawBody);
 
     // Only process pushes
     if (!payload.commits || payload.commits.length === 0) {
@@ -94,7 +145,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const genAI = new GoogleGenerativeAI(Deno.env.get("GEMINI_API_KEY") ?? "");
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
 
     const commitMessages = payload.commits.map((c: any) => c.message).join("\n");
     const latestHash = payload.commits[0].id;

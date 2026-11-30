@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Lock, Fingerprint, Delete, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useFocusTrap } from "@/hooks/use-focus-trap";
 
 export interface AppLockModalProps {
   isOpen: boolean;
@@ -48,6 +49,10 @@ export function AppLockModal({
   // Refs keep async handlers stable and prevent double-submits / stale closures.
   const onUnlockRef = useRef(onUnlock);
   const onUnlockedRef = useRef(onUnlocked);
+  const overlayRef = useRef<HTMLDivElement>(null);
+
+  // Trap focus inside the lock overlay while open (a11y).
+  useFocusTrap(isOpen, overlayRef.current);
   const onBiometricRef = useRef(onBiometricPrompt);
   const submittingRef = useRef(false);
   const biometricPendingRef = useRef(false);
@@ -219,6 +224,7 @@ export function AppLockModal({
     <AnimatePresence>
       {isOpen && (
         <motion.div
+          ref={overlayRef}
           data-testid="app-lock-overlay"
           role="dialog"
           aria-modal="true"

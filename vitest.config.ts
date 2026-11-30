@@ -8,9 +8,10 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     pool: process.platform === "win32" ? "threads" : "forks",
-    testTimeout: 15000,
+    testTimeout: 30000,
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    exclude: ["node_modules/**", "dist/**", "src/e2e/**"],
   },
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },

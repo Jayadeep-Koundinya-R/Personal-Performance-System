@@ -1,5 +1,5 @@
 /*
-  🎯 Focus Studio & Execution Engine (formerly Daily Tracker)
+  Focus Studio & Execution Engine (formerly Daily Tracker)
   
   Now consumes the global FocusTimerContext for all timer state,
   so the timer persists across tab navigation.
@@ -10,9 +10,9 @@
   - Web Audio Synthetic Ambient Soundscapes (Rain, Ocean, Noise, Binaural)
   - Full-Screen Zen Focus Overlay with particle ambiance
   - Deep Work Analytics & Focus Time Tracking
-  - High-Density Habit Execution Grid with 1-Tap "⚡ Focus" Launcher
+  - High-Density Habit Execution Grid with 1-Tap Focus Launcher
   - Session Completion Audio Chime
-  - Gamified Growth Indicator (🌱 → 🌿 → 🌳 → 🔥)
+  - Gamified Growth Indicator
   - Flow Extension Prompt ("Extend 5 more minutes?")
   - Quick Preset Pills (15m/25m/45m) on each habit card
   - Focus Session History Log
@@ -23,6 +23,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useHabits } from "@/hooks/use-habits";
 import { useFocusTimer, useFocusTimerTick } from "@/hooks/use-focus-timer";
+import { getTodayStr } from "@/lib/dashboard/recommendations";
 import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/EmptyState";
 import { toast } from "sonner";
@@ -43,7 +44,29 @@ import {
   Target,
   Check,
   Layers,
+  Sprout,
+  Trees,
+  Leaf,
+  Award,
+  ClipboardList,
+  Info,
+  MessageSquare,
+  CloudRain,
+  Waves,
+  Radio,
+  Wind,
+  X,
+  FileText,
+  Coffee,
+  Settings,
 } from "lucide-react";
+
+function PresetModeIcon({ iconKey }: { iconKey: string }) {
+  if (iconKey === "coffee") return <Coffee className="w-3.5 h-3.5" />;
+  if (iconKey === "leaf") return <Leaf className="w-3.5 h-3.5" />;
+  if (iconKey === "settings") return <Settings className="w-3.5 h-3.5" />;
+  return <Clock className="w-3.5 h-3.5" />;
+}
 
 /* Floating XP component */
 const FloatingXP = ({ habitId }: { habitId: string }) => (
@@ -54,12 +77,12 @@ const FloatingXP = ({ habitId }: { habitId: string }) => (
     transition={{ duration: 0.8, ease: "easeOut" }}
     className="absolute -top-2 right-0 text-[12px] font-bold text-pps-green pointer-events-none z-10"
   >
-    +10 XP ✨
+    +10 XP
   </motion.span>
 );
 
 function getUrgencyLevel(habit: any): "normal" | "urgent" | "overdue" {
-  if (!habit.endTime || habit.completedDates.includes(new Date().toISOString().split("T")[0])) {
+  if (!habit.endTime || habit.completedDates.includes(getTodayStr())) {
     return "normal";
   }
   const [endH, endM] = habit.endTime.split(":").map(Number);
@@ -73,12 +96,12 @@ function getUrgencyLevel(habit: any): "normal" | "urgent" | "overdue" {
   return "normal";
 }
 
-function getGrowthStage(ratio: number): string {
-  if (ratio >= 1) return "🔥";
-  if (ratio >= 0.75) return "🌳";
-  if (ratio >= 0.5) return "🌿";
-  if (ratio >= 0.25) return "🌱";
-  return "🎯";
+function GrowthStageIcon({ ratio }: { ratio: number }) {
+  if (ratio >= 1) return <Flame className="w-6 h-6 text-pps-orange" />;
+  if (ratio >= 0.75) return <Trees className="w-6 h-6 text-emerald-400" />;
+  if (ratio >= 0.5) return <Leaf className="w-6 h-6 text-emerald-400" />;
+  if (ratio >= 0.25) return <Sprout className="w-6 h-6 text-primary" />;
+  return <Target className="w-6 h-6 text-primary" />;
 }
 
 interface DailyTrackerProps {
@@ -157,7 +180,7 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
   const handleToggle = (habitId: string, wasDone: boolean) => {
     const targetHabit = habits.find((h) => h.id === habitId);
     if (!wasDone && targetHabit?.requires_focus_timer && !timer.completedSessions) {
-      toast.info(`⚡ "${targetHabit.name}" requires a verified focus sprint! Launching ${targetHabit.focus_duration_minutes || 25}m timer...`);
+      toast.info(`"${targetHabit.name}" requires a verified focus sprint! Launching ${targetHabit.focus_duration_minutes || 25}m timer...`);
       timer.startHabitFocus(targetHabit, targetHabit.focus_duration_minutes || 25);
       return;
     }
@@ -196,7 +219,8 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div>
           <h1 className="text-2xl font-extrabold flex items-center gap-2.5 tracking-tight text-foreground">
-            <span>🎯 Focus Studio</span>
+            <Target className="w-5 h-5 text-primary shrink-0" />
+            <span>Focus Studio</span>
             {timer.isRunning && (
               <motion.span
                 animate={{ opacity: [0.6, 1, 0.6] }}
@@ -269,7 +293,7 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
           <div className="w-full lg:w-1/2 space-y-5">
             <div className="flex items-center justify-between">
               <span className="text-[11px] uppercase font-mono tracking-widest font-bold text-primary flex items-center gap-1.5">
-                <span>{timer.TIMER_PRESETS[timer.timerMode].icon}</span>
+                <PresetModeIcon iconKey={timer.TIMER_PRESETS[timer.timerMode].icon} />
                 <span>{timer.TIMER_PRESETS[timer.timerMode].label} Mode</span>
               </span>
               <Button
@@ -288,7 +312,7 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
               <label className="text-xs font-bold text-foreground flex items-center justify-between">
                 <span>Task Focus Target</span>
                 {timer.linkedHabitId && (
-                  <span className="text-[10px] text-pps-green font-mono font-semibold">✓ Linked to Habit</span>
+                  <span className="text-[10px] text-pps-green font-mono font-semibold inline-flex items-center gap-0.5"><Check className="w-3 h-3" /> Linked to Habit</span>
                 )}
               </label>
               <input
@@ -326,7 +350,7 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
                     <option value="">-- Select Today's Habit --</option>
                     {todayHabits.map((h) => (
                       <option key={h.id} value={h.id}>
-                        {h.completedDates.includes(todayStr) ? "✓ " : ""}{h.name} ({h.priority})
+                        {h.completedDates.includes(todayStr) ? "[Done] " : ""}{h.name} ({h.priority})
                       </option>
                     ))}
                   </select>
@@ -351,7 +375,9 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
                         : "bg-surface border-border/80 text-muted-foreground hover:text-foreground hover:border-primary/40"
                     }`}
                   >
-                    <span className="text-sm">{preset.icon}</span>
+                    <span className="text-sm flex items-center justify-center">
+                      {mode === "pomodoro" ? <Clock className="w-4 h-4" /> : mode === "shortBreak" ? <Coffee className="w-4 h-4" /> : mode === "longBreak" ? <Leaf className="w-4 h-4" /> : <Zap className="w-4 h-4" />}
+                    </span>
                     <span className="truncate">{preset.label}</span>
                     <span className="text-[10px] opacity-80 font-mono">
                       {mode === "custom" ? `${timer.customMinutes}m` : `${preset.minutes}m`}
@@ -412,10 +438,10 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 {([
-                  { key: "rain" as const, label: "Rain 🌧️" },
-                  { key: "waves" as const, label: "Waves 🌊" },
-                  { key: "noise" as const, label: "White Noise 📻" },
-                  { key: "binaural" as const, label: "Alpha 432Hz 🧘" },
+                  { key: "rain" as const, label: "Rain" },
+                  { key: "waves" as const, label: "Waves" },
+                  { key: "noise" as const, label: "White Noise" },
+                  { key: "binaural" as const, label: "Alpha 432Hz" },
                 ]).map((snd) => {
                   const isActive = timer.activeSound === snd.key;
                   return (
@@ -478,7 +504,7 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
 
               {/* Inner Countdown */}
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4">
-                <span className="text-lg mb-0.5">{getGrowthStage(currentRatio)}</span>
+                <span className="mb-0.5"><GrowthStageIcon ratio={currentRatio} /></span>
                 <span className="text-[10px] uppercase font-mono tracking-widest text-muted-foreground font-semibold">
                   {timer.isRunning ? "Focusing..." : timer.showFlowExtend ? "Done!" : "Ready"}
                 </span>
@@ -500,7 +526,7 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
                   exit={{ opacity: 0, scale: 0.95 }}
                   className="bg-surface border border-primary/20 rounded-2xl p-3 text-center space-y-2 shadow-sm w-full max-w-[240px]"
                 >
-                  <div className="text-xs font-bold text-foreground">🌊 Extend your flow?</div>
+                  <div className="text-xs font-bold text-foreground inline-flex items-center justify-center gap-1"><Wind className="w-3.5 h-3.5 text-primary" /> Extend your flow?</div>
                   <div className="flex items-center gap-1.5 justify-center">
                     {[5, 10, 15].map((mins) => (
                       <Button
@@ -537,7 +563,9 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
                         : "bg-gradient-to-br from-primary to-accent text-primary-foreground hover:shadow-primary/25 hover:scale-[1.02]"
                     }`}
                   >
-                    <span>{timer.isRunning ? "⏸ Pause Focus" : "▶ Start Focus"}</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      {timer.isRunning ? <><Pause className="w-4 h-4" /><span>Pause Focus</span></> : <><Play className="w-4 h-4 fill-current" /><span>Start Focus</span></>}
+                    </span>
                   </Button>
 
                   <Button
@@ -547,7 +575,7 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
                     className="p-3 bg-surface border border-border/80 text-muted-foreground hover:text-foreground rounded-2xl hover:bg-muted transition-all cursor-pointer"
                     title="Reset Timer [R]"
                   >
-                    🔄
+                    <RotateCcw className="w-4 h-4" />
                   </Button>
                 </div>
 
@@ -575,13 +603,13 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
           className="group relative bg-card border border-border p-4 rounded-2xl flex items-center gap-3.5 shadow-xs hover:border-primary/40 transition-all cursor-help"
           title="Cumulative deep work minutes logged across all focus sessions today."
         >
-          <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-xl flex-shrink-0">
-            🎯
+          <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary flex-shrink-0">
+            <Target className="w-5 h-5" />
           </div>
           <div>
             <div className="text-[11px] uppercase font-mono tracking-wider text-muted-foreground font-semibold flex items-center gap-1">
               <span>Today's Focus Time</span>
-              <span className="text-[9px] text-primary/70 opacity-0 group-hover:opacity-100 transition-opacity">ℹ️</span>
+              <Info className="w-3 h-3 text-primary/70 opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
             <div className="text-lg font-extrabold font-mono text-foreground">
               {timer.todayFocusMinutes >= 60
@@ -592,7 +620,7 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
 
           {/* Hover Tooltip Popover */}
           <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 bg-card text-foreground text-[11px] p-2.5 rounded-xl shadow-xl border border-border opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-30 font-sans">
-            <div className="font-bold text-primary mb-0.5">⏱️ Focus Duration</div>
+            <div className="font-bold text-primary mb-0.5 flex items-center gap-1"><Clock className="w-3 h-3" /> Focus Duration</div>
             Tracks total active focus time logged today across Pomodoro and custom sessions.
           </div>
         </div>
@@ -602,13 +630,13 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
           className="group relative bg-card border border-border p-4 rounded-2xl flex items-center gap-3.5 shadow-xs hover:border-pps-orange/40 transition-all cursor-help"
           title="4 sessions (100 mins total) is the scientifically recommended daily deep work target."
         >
-          <div className="w-10 h-10 rounded-xl bg-pps-orange/10 border border-pps-orange/20 flex items-center justify-center text-xl flex-shrink-0">
-            🍅
+          <div className="w-10 h-10 rounded-xl bg-pps-orange/10 border border-pps-orange/20 flex items-center justify-center text-pps-orange flex-shrink-0">
+            <Clock className="w-5 h-5" />
           </div>
           <div>
             <div className="text-[11px] uppercase font-mono tracking-wider text-muted-foreground font-semibold flex items-center gap-1">
               <span>Daily Sessions</span>
-              <span className="text-[9px] text-pps-orange/70 opacity-0 group-hover:opacity-100 transition-opacity">ℹ️</span>
+              <Info className="w-3 h-3 text-pps-orange/70 opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
             <div className="text-lg font-extrabold font-mono text-foreground">
               {timer.completedSessions} <span className="text-xs font-normal text-muted-foreground">/ 4 Goal</span>
@@ -617,7 +645,7 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
 
           {/* Hover Tooltip Popover */}
           <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-60 bg-card text-foreground text-[11px] p-2.5 rounded-xl shadow-xl border border-border opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-30 font-sans">
-            <div className="font-bold text-pps-orange mb-0.5">🎯 Daily Target (4 Sessions)</div>
+            <div className="font-bold text-pps-orange mb-0.5 flex items-center gap-1"><Target className="w-3 h-3" /> Daily Target (4 Sessions)</div>
             Productivity science recommends 4 × 25m Pomodoro sessions (100 mins) daily for optimal deep work.
           </div>
         </div>
@@ -627,28 +655,30 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
           className="group relative bg-card border border-border p-4 rounded-2xl flex items-center gap-3.5 shadow-xs hover:border-pps-green/40 transition-all cursor-help"
           title="Current daily focus tier based on total focus minutes logged today."
         >
-          <div className="w-10 h-10 rounded-xl bg-pps-green/10 border border-pps-green/20 flex items-center justify-center text-xl flex-shrink-0">
-            ⚡
+          <div className="w-10 h-10 rounded-xl bg-pps-green/10 border border-pps-green/20 flex items-center justify-center text-pps-green flex-shrink-0">
+            <Zap className="w-5 h-5" />
           </div>
           <div>
             <div className="text-[11px] uppercase font-mono tracking-wider text-muted-foreground font-semibold flex items-center gap-1">
               <span>Focus Efficiency</span>
-              <span className="text-[9px] text-pps-green/70 opacity-0 group-hover:opacity-100 transition-opacity">ℹ️</span>
+              <Info className="w-3 h-3 text-pps-green/70 opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
-            <div className="text-lg font-extrabold font-mono text-foreground">
-              {timer.todayFocusMinutes >= 120
-                ? "🏆 Legend"
-                : timer.todayFocusMinutes >= 60
-                ? "🔥 Master"
-                : timer.todayFocusMinutes > 0
-                ? "⚡ Active"
-                : "🎯 Standby"}
+            <div className="text-lg font-extrabold font-mono text-foreground flex items-center gap-1.5">
+              {timer.todayFocusMinutes >= 120 ? (
+                <><Award className="w-4 h-4 text-pps-yellow" /><span>Legend</span></>
+              ) : timer.todayFocusMinutes >= 60 ? (
+                <><Flame className="w-4 h-4 text-pps-orange" /><span>Master</span></>
+              ) : timer.todayFocusMinutes > 0 ? (
+                <><Zap className="w-4 h-4 text-pps-green" /><span>Active</span></>
+              ) : (
+                <><Target className="w-4 h-4 text-muted-foreground" /><span>Standby</span></>
+              )}
             </div>
           </div>
 
           {/* Hover Tooltip Popover */}
           <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 bg-card text-foreground text-[11px] p-2.5 rounded-xl shadow-xl border border-border opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-30 font-sans">
-            <div className="font-bold text-pps-green mb-0.5">⚡ Focus Tiers</div>
+            <div className="font-bold text-pps-green mb-0.5 flex items-center gap-1"><Zap className="w-3 h-3" /> Focus Tiers</div>
             • <b>Standby</b>: 0m<br/>
             • <b>Active</b>: 1m–59m<br/>
             • <b>Master</b>: 60m–119m<br/>
@@ -665,14 +695,16 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
           className="bg-card border border-border p-4 rounded-2xl shadow-xs"
         >
           <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-            <span>📋 Today's Focus Sessions</span>
+            <span className="inline-flex items-center gap-1.5"><ClipboardList className="w-3.5 h-3.5 text-primary" /> Today's Focus Sessions</span>
             <span className="text-[10px] font-mono bg-muted px-1.5 py-0.2 rounded-full">{timer.sessionHistory.length}</span>
           </h3>
           <div className="space-y-1.5">
             {timer.sessionHistory.map((s, i) => (
               <div key={i} className="flex items-center justify-between text-xs bg-surface/60 border border-border/40 rounded-lg px-3 py-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-sm">{timer.TIMER_PRESETS[s.mode]?.icon || "🎯"}</span>
+                  <span className="text-primary flex-shrink-0">
+                    {s.mode === "shortBreak" ? <Coffee className="w-3.5 h-3.5" /> : s.mode === "longBreak" ? <Leaf className="w-3.5 h-3.5" /> : <Target className="w-3.5 h-3.5" />}
+                  </span>
                   <span className="font-semibold text-foreground truncate">{s.taskName}</span>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
@@ -691,10 +723,11 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>
               <h2 className="text-lg font-extrabold text-foreground flex items-center gap-2">
-                📋 Today's Habit Execution
+                <ClipboardList className="w-5 h-5 text-primary" />
+                <span>Today's Habit Execution</span>
               </h2>
               <p className="text-xs text-muted-foreground font-medium mt-0.5">
-                Check off habits or click ⚡ Focus to launch them into the Pomodoro room
+                Check off habits or click Focus to launch them into the Pomodoro room
               </p>
             </div>
 
@@ -797,7 +830,7 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
                                 {habit.requires_focus_timer && (
                                   <span className="text-[10px] font-mono font-bold bg-pps-orange/15 text-pps-orange border border-pps-orange/30 px-1.5 py-0.2 rounded-md flex items-center gap-0.5">
                                     <Zap className="w-2.5 h-2.5" />
-                                    <span>⚡ {habit.focus_duration_minutes || 25}m Sprint Required</span>
+                                    <span>{habit.focus_duration_minutes || 25}m Sprint Required</span>
                                   </span>
                                 )}
                                 {(habit.window_start || habit.window_end) && (
@@ -849,7 +882,7 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
                               className="bg-primary/15 text-primary border border-primary/30 hover:bg-primary hover:text-primary-foreground text-[11px] font-bold py-1 px-2.5 rounded-lg transition-all cursor-pointer shadow-xs flex items-center gap-1"
                               title="Launch into Focus Room"
                             >
-                              <span>⚡</span>
+                              <Zap className="w-3 h-3" />
                               <span>Focus</span>
                             </Button>
 
@@ -860,14 +893,14 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
                                 setActiveNoteHabitId(activeNoteHabitId === habit.id ? null : habit.id);
                                 setNoteInput(note || "");
                               }}
-                              className={`text-[11px] px-2 py-1 rounded-lg border transition-all cursor-pointer flex-bold ${
+                              className={`text-[11px] px-2 py-1 rounded-lg border transition-all cursor-pointer inline-flex items-center gap-1 ${
                                 note
                                   ? "bg-secondary/15 border-secondary/30 text-secondary"
                                   : "bg-surface border-border/80 text-muted-foreground hover:text-foreground"
                               }`}
                               title="Add log note"
                             >
-                              📝
+                              <FileText className="w-3 h-3" />
                               <span className="hidden sm:inline">{note ? "Note" : "+ Note"}</span>
                             </Button>
 
@@ -878,11 +911,11 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
                             <motion.span
                               animate={done ? { scale: [1, 1.15, 1] } : {}}
                               transition={{ duration: 0.3 }}
-                              className={`text-[11px] px-2 py-0.5 rounded-full font-semibold font-mono ${
+                              className={`text-[11px] px-2 py-0.5 rounded-full font-semibold font-mono inline-flex items-center gap-1 ${
                                 done ? "bg-pps-green/10 text-pps-green" : "bg-pps-orange/10 text-pps-orange"
                               }`}
                             >
-                              {done ? "🔥 +10 XP ✓" : "+10 XP"}
+                              {done ? <><Flame className="w-3 h-3" /> +10 XP</> : "+10 XP"}
                             </motion.span>
 
                             <AnimatePresence>
@@ -893,7 +926,7 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
 
                         {note && activeNoteHabitId !== habit.id && (
                           <div className="text-[11.5px] text-muted-foreground italic bg-surface/80 border border-border/40 rounded-lg px-2.5 py-1 flex items-center gap-1.5">
-                            💬 "{note}"
+                            <MessageSquare className="w-3 h-3 shrink-0" /> "{note}"
                           </div>
                         )}
 
@@ -927,7 +960,7 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
                                 size="sm"
                                 className="text-xs text-muted-foreground hover:text-foreground px-2 py-1.5 cursor-pointer"
                               >
-                                ✕
+                                <X className="w-3.5 h-3.5" />
                               </Button>
                             </motion.div>
                           )}
@@ -943,7 +976,7 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
       ) : (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-card border border-border rounded-xl">
           <EmptyState
-            icon="📋"
+            icon={<ClipboardList className="w-8 h-8" />}
             title="No habits due today"
             description="Add habits in the Habit Manager and they'll appear here automatically."
             actionLabel="+ Add Your First Habit"
@@ -965,17 +998,18 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
 
             <button
               onClick={() => timer.setIsFullscreen(false)}
-              className="absolute top-6 right-6 text-muted-foreground hover:text-foreground bg-card border border-border px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all hover:border-primary/40"
+              className="absolute top-6 right-6 text-muted-foreground hover:text-foreground bg-card border border-border px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all hover:border-primary/40 inline-flex items-center gap-1"
             >
-              Exit ✕
+              <span>Exit</span>
+              <X className="w-3.5 h-3.5" />
             </button>
 
             <div className="relative z-10 flex flex-col items-center justify-center text-center space-y-6 max-w-lg">
-              <span className="text-xs font-mono tracking-widest text-primary uppercase font-bold bg-primary/10 border border-primary/20 px-3 py-1 rounded-full">
-                🧘 Zen Focus Room
+              <span className="text-xs font-mono tracking-widest text-primary uppercase font-bold bg-primary/10 border border-primary/20 px-3 py-1 rounded-full inline-flex items-center gap-1.5">
+                <Wind className="w-3.5 h-3.5" /> Zen Focus Room
               </span>
 
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-white">{timer.activeTaskName}</h2>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground">{timer.activeTaskName}</h2>
 
               <div className="relative w-72 h-72 flex items-center justify-center my-4">
                 <svg className="w-full h-full transform -rotate-90" viewBox="0 0 200 200">
@@ -992,8 +1026,8 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
                 </svg>
 
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-2xl mb-1">{getGrowthStage(currentRatio)}</span>
-                  <span className="text-5xl font-extrabold font-mono text-white tracking-tighter">
+                  <span className="mb-1"><GrowthStageIcon ratio={currentRatio} /></span>
+                  <span className="text-5xl font-extrabold font-mono text-foreground tracking-tighter">
                     {timer.formatTimerTime(currentSec)}
                   </span>
                   <span className="text-xs text-muted-foreground mt-2 font-mono">{timer.TIMER_PRESETS[timer.timerMode].label}</span>
@@ -1003,25 +1037,30 @@ const DailyTrackerSection = ({ onNavigate }: DailyTrackerProps) => {
               {/* Ambient sounds in fullscreen */}
               <div className="flex items-center gap-2">
                 {([
-                  { key: "rain" as const, label: "🌧️" },
-                  { key: "waves" as const, label: "🌊" },
-                  { key: "noise" as const, label: "📻" },
-                  { key: "binaural" as const, label: "🧘" },
-                ]).map((snd) => (
-                  <Button
-                    key={snd.key}
-                    variant={timer.activeSound === snd.key ? "outline" : "ghost"}
-                    size="sm"
-                    onClick={() => timer.handleSoundToggle(snd.key)}
-                    className={`text-lg p-2 rounded-xl border transition-all cursor-pointer ${
-                      timer.activeSound === snd.key
-                        ? "bg-primary/20 border-primary/40 shadow-sm"
-                        : "bg-card border-border hover:border-primary/30"
-                    }`}
-                  >
-                    {snd.label}
-                  </Button>
-                ))}
+                  { key: "rain" as const, label: "Rain", icon: CloudRain },
+                  { key: "waves" as const, label: "Waves", icon: Waves },
+                  { key: "noise" as const, label: "White Noise", icon: Radio },
+                  { key: "binaural" as const, label: "Alpha 432Hz", icon: Wind },
+                ]).map((snd) => {
+                  const SndIcon = snd.icon;
+                  return (
+                    <Button
+                      key={snd.key}
+                      variant={timer.activeSound === snd.key ? "outline" : "ghost"}
+                      size="sm"
+                      aria-label={snd.label}
+                      title={snd.label}
+                      onClick={() => timer.handleSoundToggle(snd.key)}
+                      className={`p-2.5 rounded-xl border transition-all cursor-pointer ${
+                        timer.activeSound === snd.key
+                          ? "bg-primary/20 border-primary/40 text-primary shadow-sm"
+                          : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-primary/30"
+                      }`}
+                    >
+                      <SndIcon className="w-4 h-4" />
+                    </Button>
+                  );
+                })}
               </div>
 
               <div className="flex items-center gap-4">

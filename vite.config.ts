@@ -3,11 +3,10 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { VitePWA } from "vite-plugin-pwa";
 
-const isCapacitor = process.env.CAPACITOR_BUILD === "true";
-const isVercel = process.env.VERCEL === "1" || process.env.VERCEL === "true";
-
 // https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const isCapacitor = process.env.CAPACITOR_BUILD === "true" || mode === "capacitor";
+  return {
   base: isCapacitor ? "./" : (process.env.VITE_BASE_PATH || "/"),
   server: {
     host: "::",
@@ -53,7 +52,29 @@ export default defineConfig({
         enabled: false,
       },
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "apple-touch-icon.png", "masked-icon.svg"],
+      workbox: {
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        navigateFallbackDenylist: [/^\/auth/, /^\/rest/, /^\/functions/, /^\/storage/],
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/[^/]+\.supabase\.co\/(auth|rest|functions|storage)\/v1\/.*/i,
+            handler: "NetworkOnly",
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
+            handler: "StaleWhileRevalidate",
+            options: {
+              cacheName: "google-fonts-cache",
+              expiration: {
+                maxEntries: 20,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+            },
+          },
+        ],
+      },
+      includeAssets: ["favicon.ico", "apple-touch-icon.png"],
       manifest: {
         name: "PPS - Personal Performance System",
         short_name: "PPS",
@@ -110,6 +131,7 @@ export default defineConfig({
     },
   },
   build: {
+    sourcemap: "hidden",
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
       output: {
@@ -127,4 +149,5 @@ export default defineConfig({
       },
     },
   },
+  };
 });

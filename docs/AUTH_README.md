@@ -25,7 +25,7 @@ The app supports 4 authentication modes:
 ### Demo (Guest)
 1. User picks a quick profile (Alex/Sarah/Explorer) or enters a custom name
 2. `loginAsGuest(name)` creates a local guest session
-3. Trial duration: **5 days** (controlled by `TRIAL_DURATION_DAYS` in `use-auth.ts`)
+3. Trial duration: **7 days** (controlled by `TRIAL_DURATION_DAYS` in `use-auth.ts`)
 4. When trial expires → redirect to `/login?tab=demo&expired=true`
 5. User sees "Your demo has expired. Create an account to keep your progress."
 
@@ -83,10 +83,10 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_IgMnDJjGE742AqKL1FMRfQ_9bYl71gx
 ## 4. Demo Mode
 
 ### Trial Tracking
-- `TRIAL_DURATION_DAYS = 5` in `use-auth.ts`
+- `TRIAL_DURATION_DAYS = 7` in `use-auth.ts`
 - Guest creation timestamp stored in `pps_guest_created_at`
 - Remaining days calculated: `TRIAL_DURATION_DAYS - elapsed_days`
-- When elapsed >= 5 days → `isGuestTrialExpired = true`
+- When elapsed >= 7 days → `isGuestTrialExpired = true`
 
 ### Demo Expiry Flow
 1. `OnboardingGuard` detects `isGuestTrialExpired`

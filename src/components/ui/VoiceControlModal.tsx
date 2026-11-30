@@ -42,7 +42,7 @@ export default function VoiceControlModal({ isOpen, onClose, onNavigate }: Voice
         if (matched) {
           toggleCompletion(matched.id);
           const msg = `Completed habit "${matched.name}"!`;
-          setFeedback(`✓ ${msg}`);
+          setFeedback(msg);
           toast.success(msg);
           speakRef.current(msg);
           return;
@@ -54,7 +54,7 @@ export default function VoiceControlModal({ isOpen, onClose, onNavigate }: Voice
       if (pending.length > 0) {
         toggleCompletion(pending[0].id);
         const msg = `Completed "${pending[0].name}"!`;
-        setFeedback(`✓ ${msg}`);
+        setFeedback(msg);
         toast.success(msg);
         speakRef.current(msg);
         return;

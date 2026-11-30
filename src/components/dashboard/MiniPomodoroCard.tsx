@@ -25,7 +25,7 @@ export const MiniPomodoroCard: React.FC<MiniPomodoroCardProps> = ({ onNavigate }
     timer.changeTimerMode(p.mode, p.mins);
     if (!timer.isRunning) {
       timer.startTimer();
-      toast.success(`⏱️ Started ${p.label} focus session!`);
+      toast.success(`Started ${p.label} focus session!`);
     }
   };
 
@@ -54,8 +54,8 @@ export const MiniPomodoroCard: React.FC<MiniPomodoroCardProps> = ({ onNavigate }
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-primary/15 text-primary border border-primary/30 flex items-center justify-center text-sm shadow-2xs">
-            ⏱️
+          <div className="w-7 h-7 rounded-lg bg-primary/15 text-primary border border-primary/30 flex items-center justify-center shadow-2xs">
+            <Clock className="w-4 h-4" />
           </div>
           <div>
             <h4 className="text-xs font-black font-mono uppercase tracking-wider text-foreground">

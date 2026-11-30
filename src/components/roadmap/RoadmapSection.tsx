@@ -48,23 +48,27 @@ export const RoadmapSection: React.FC = () => {
       {/* Filter Tabs */}
       <div className="flex items-center justify-center gap-2 flex-wrap">
         {[
-          { id: "all", label: "All Milestones (4 Quarters)" },
-          { id: "in_progress", label: "⚡ In Active Delivery" },
-          { id: "next_up", label: "🚀 Scheduled Next" },
-          { id: "future_vision", label: "🔮 Future Vision" },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setFilter(tab.id as any)}
-            className={`px-4 py-2 rounded-2xl text-xs font-extrabold transition-all cursor-pointer border shadow-xs ${
-              filter === tab.id
-                ? "bg-primary text-primary-foreground border-primary shadow-md"
-                : "bg-card/70 text-muted-foreground border-border/80 hover:text-foreground hover:bg-card"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+          { id: "all", label: "All Milestones (4 Quarters)", icon: null },
+          { id: "in_progress", label: "In Active Delivery", icon: Zap },
+          { id: "next_up", label: "Scheduled Next", icon: TrendingUp },
+          { id: "future_vision", label: "Future Vision", icon: Sparkles },
+        ].map((tab) => {
+          const TabIcon = tab.icon;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setFilter(tab.id as any)}
+              className={`px-4 py-2 rounded-2xl text-xs font-extrabold transition-all cursor-pointer border shadow-xs inline-flex items-center gap-1.5 ${
+                filter === tab.id
+                  ? "bg-primary text-primary-foreground border-primary shadow-md"
+                  : "bg-card/70 text-muted-foreground border-border/80 hover:text-foreground hover:bg-card"
+              }`}
+            >
+              {TabIcon && <TabIcon className="w-3.5 h-3.5 shrink-0" />}
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Milestone Cards Grid */}
@@ -86,8 +90,16 @@ export const RoadmapSection: React.FC = () => {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <span className="text-3xl p-2.5 rounded-2xl bg-surface border border-border/80 group-hover:scale-110 transition-transform">
-                    {m.icon}
+                  <span className="p-2.5 rounded-2xl bg-surface border border-border/80 text-primary group-hover:scale-110 transition-transform flex items-center justify-center">
+                    {m.icon === "video" ? (
+                      <Video className="w-6 h-6" />
+                    ) : m.icon === "graduation-cap" ? (
+                      <GraduationCap className="w-6 h-6" />
+                    ) : m.icon === "bot" ? (
+                      <Cpu className="w-6 h-6" />
+                    ) : (
+                      <Layers className="w-6 h-6" />
+                    )}
                   </span>
                   <div>
                     <span className="text-xs font-mono font-black text-foreground block">{m.quarter}</span>

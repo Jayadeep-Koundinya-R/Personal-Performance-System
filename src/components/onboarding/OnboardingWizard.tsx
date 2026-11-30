@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { App } from '@capacitor/app';
 import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 import { toast } from 'sonner';
 import { OnboardingWizardState } from '@/types/onboarding';
 import { TRACK_PRESETS } from '@/constants/onboardingPresets';
@@ -71,9 +72,9 @@ export const OnboardingWizard: React.FC<Props> = ({ initialState, onComplete }) 
     };
   }, []);
 
-  const updateState = (updates: Partial<OnboardingWizardState>) => {
+  const updateState = useCallback((updates: Partial<OnboardingWizardState>) => {
     setWizardState((prev) => ({ ...prev, ...updates }));
-  };
+  }, []);
 
   const handleNextStep = () => {
     if (Capacitor.isNativePlatform()) {
@@ -125,7 +126,7 @@ export const OnboardingWizard: React.FC<Props> = ({ initialState, onComplete }) 
       // 2. Defensively attempt backend RPC if present in Supabase
       try {
         const { error } = await supabase.rpc('complete_onboarding', {
-          p_payload: state,
+          p_payload: state as unknown as Json,
         });
         if (error) {
           console.warn('Backend complete_onboarding RPC unavailable (falling back to client persistence):', error.message);

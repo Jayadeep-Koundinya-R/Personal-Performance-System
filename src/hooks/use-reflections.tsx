@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { formatLocalDate } from "@/lib/dashboard/recommendations";
 import { toast } from "sonner";
 
 export interface ReflectionEntry {
@@ -75,7 +76,7 @@ export function ReflectionsProvider({
         if (historyDays !== Infinity) {
           const cutoff = new Date();
           cutoff.setDate(cutoff.getDate() - historyDays);
-          const cutoffStr = cutoff.toISOString().split("T")[0];
+          const cutoffStr = formatLocalDate(cutoff);
           filtered = filtered.filter((r) => r.date >= cutoffStr);
         }
         setEntries(filtered);

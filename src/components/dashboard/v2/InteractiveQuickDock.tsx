@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Zap,
@@ -28,7 +28,17 @@ import {
 import { useFocusTimer, useFocusTimerTick } from "@/hooks/use-focus-timer";
 import { ambientAudio, AmbienceType } from "@/lib/audio/ambientSynthesizer";
 import { feedbackSounds } from "@/lib/audio/clickFeedback";
+import { FEATURE_FLAGS } from "@/config/features";
+import { canFireGlobalShortcut } from "@/lib/utils/keyboard";
 import { toast } from "sonner";
+
+const AMBIENCE_LABELS: Record<AmbienceType, string> = {
+  none: "Off",
+  lofi: "Lo-Fi 432Hz",
+  rain: "Soft Rain",
+  coffee: "Warm Cafe Acoustics",
+  library: "Silent Library",
+};
 
 interface Props {
   onAddHabitClick?: () => void;
@@ -57,9 +67,6 @@ export const InteractiveQuickDock: React.FC<Props> = ({
   // Ambient audio state
   const [isPlayingAudio, setIsPlayingAudio] = useState(() => {
     try {
-      if (typeof ambientAudio?.getIsPlaying === "function") {
-        return ambientAudio.getIsPlaying();
-      }
       return ambientAudio?.getCurrentType?.() !== "none";
     } catch {
       return false;
@@ -75,21 +82,69 @@ export const InteractiveQuickDock: React.FC<Props> = ({
   const [showAudioMenu, setShowAudioMenu] = useState(false);
   const [showSprintMenu, setShowSprintMenu] = useState(false);
   const [showShieldModal, setShowShieldModal] = useState(false);
+  const dockRef = useRef<HTMLDivElement>(null);
 
-  const toggleAmbientAudio = (type?: AmbienceType) => {
+  // Close open popovers on Escape or outside click
+  useEffect(() => {
+    if (!showAudioMenu && !showSprintMenu && !showShieldModal) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowAudioMenu(false);
+        setShowSprintMenu(false);
+        setShowShieldModal(false);
+      }
+    };
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dockRef.current && !dockRef.current.contains(e.target as Node)) {
+        setShowAudioMenu(false);
+        setShowSprintMenu(false);
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      window.removeEventListener("keydown", handleKey);
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [showAudioMenu, showSprintMenu, showShieldModal]);
+
+  // Global keyboard shortcuts matching dock badges (Q = Quick Add, A = AI Coach)
+  useEffect(() => {
+    const handleShortcut = (e: KeyboardEvent) => {
+      if (!canFireGlobalShortcut(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === "q" && onAddHabitClick) {
+        e.preventDefault();
+        onAddHabitClick();
+      } else if (key === "a" && onOpenAiAgent) {
+        e.preventDefault();
+        onOpenAiAgent();
+      }
+    };
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, [onAddHabitClick, onOpenAiAgent]);
+
+  const toggleAmbientAudio = useCallback((type?: AmbienceType) => {
     feedbackSounds.playClick();
-    if (isPlayingAudio && (!type || type === currentAmbience)) {
+    if (isPlayingAudio && (!type || type === currentAmbience || type === "none")) {
       ambientAudio.stop();
+      setCurrentAmbience("none");
       setIsPlayingAudio(false);
       toast.info("Ambient soundscape stopped");
     } else {
-      const targetType = type || currentAmbience;
-      ambientAudio.start(targetType);
+      const targetType: AmbienceType =
+        type && type !== "none"
+          ? type
+          : currentAmbience !== "none"
+            ? currentAmbience
+            : "lofi";
+      ambientAudio.play(targetType);
       setCurrentAmbience(targetType);
       setIsPlayingAudio(true);
-      toast.success(`Playing ${targetType === "lofi" ? "Lo-Fi 432Hz" : targetType === "rain" ? "Soft Rain" : targetType === "binaural" ? "Binaural Alpha" : "Library Focus"}`);
+      toast.success(`Playing ${AMBIENCE_LABELS[targetType]}`);
     }
-  };
+  }, [isPlayingAudio, currentAmbience]);
 
   const launchSprint = (minutes: number, label: string) => {
     feedbackSounds.playSprintLaunch();
@@ -97,13 +152,13 @@ export const InteractiveQuickDock: React.FC<Props> = ({
     focusTimer.setActiveTaskName(label);
     focusTimer.startTimer();
     setShowSprintMenu(false);
-    toast.success(`⚡ ${minutes}m Focus Sprint Launched!`, {
+    toast.success(`${minutes}m Focus Sprint Launched!`, {
       description: `Task: ${label}. Stay locked in.`,
     });
   };
 
   return (
-    <div className="relative z-20">
+    <div ref={dockRef} className="relative z-20">
       {/* ── Floating Speed-Dial Command Dock ── */}
       <div className="p-2 sm:p-2.5 rounded-2xl bg-card/90 backdrop-blur-xl border border-border/80 shadow-lg flex items-center justify-between gap-1.5 sm:gap-2 flex-wrap">
         
@@ -149,7 +204,7 @@ export const InteractiveQuickDock: React.FC<Props> = ({
               >
                 <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground px-2 py-1 flex items-center justify-between">
                   <span>Sprint Durations</span>
-                  <button onClick={() => setShowSprintMenu(false)} className="hover:text-foreground">✕</button>
+                  <button onClick={() => setShowSprintMenu(false)} aria-label="Close sprint menu" className="hover:text-foreground cursor-pointer p-0.5 rounded"><X className="w-3.5 h-3.5" /></button>
                 </div>
                 {[
                   { m: 15, label: "15m Micro Sprint", icon: Zap, desc: "Beat procrastination fast" },
@@ -248,13 +303,13 @@ export const InteractiveQuickDock: React.FC<Props> = ({
                 >
                   <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground px-2 py-1 flex items-center justify-between">
                     <span>Soundscape Generator</span>
-                    <button onClick={() => setShowAudioMenu(false)} className="hover:text-foreground">✕</button>
+                    <button onClick={() => setShowAudioMenu(false)} aria-label="Close audio menu" className="hover:text-foreground cursor-pointer p-0.5 rounded"><X className="w-3.5 h-3.5" /></button>
                   </div>
                   {[
-                    { id: "lofi" as AmbienceType, label: "Lo-Fi 432Hz", icon: Coffee, desc: "Warm rhythmic acoustic" },
-                    { id: "rain" as AmbienceType, label: "Soft Rain", icon: CloudRain, desc: "Natural binaural rainfall" },
-                    { id: "binaural" as AmbienceType, label: "Alpha Waves (432Hz)", icon: Headphones, desc: "Deep flow state focus" },
-                    { id: "library" as AmbienceType, label: "Silent Library", icon: BookOpen, desc: "Subtle acoustic rustle" },
+                    { id: "lofi" as AmbienceType, label: "Lo-Fi 432Hz", icon: Headphones, desc: "432Hz harmonic drone" },
+                    { id: "rain" as AmbienceType, label: "Soft Rain", icon: CloudRain, desc: "Natural pink-noise rainfall" },
+                    { id: "coffee" as AmbienceType, label: "Warm Cafe Acoustics", icon: Coffee, desc: "Gentle warm brown murmur" },
+                    { id: "library" as AmbienceType, label: "Silent Library", icon: BookOpen, desc: "Subtle acoustic room tone" },
                   ].map((aud) => {
                     const isSelected = isPlayingAudio && currentAmbience === aud.id;
                     return (
@@ -293,7 +348,7 @@ export const InteractiveQuickDock: React.FC<Props> = ({
           </div>
 
           {/* Whiteboard & Co-Work Room */}
-          {onNavigate && (
+          {FEATURE_FLAGS.ENABLE_VIDEO_ROOMS && onNavigate && (
             <button
               type="button"
               onClick={() => {
@@ -361,7 +416,7 @@ export const InteractiveQuickDock: React.FC<Props> = ({
                 <Shield className="w-4 h-4" />
                 <span>Streak Auto-Shield Engine</span>
               </span>
-              <button onClick={() => setShowShieldModal(false)} className="text-muted-foreground hover:text-foreground">✕</button>
+              <button onClick={() => setShowShieldModal(false)} aria-label="Close shield modal" className="text-muted-foreground hover:text-foreground cursor-pointer p-0.5 rounded"><X className="w-3.5 h-3.5" /></button>
             </div>
             <div className="text-[11px] text-muted-foreground leading-relaxed space-y-1">
               <div>• Active Streak: <strong className="text-foreground">{maxStreak} consecutive days</strong></div>

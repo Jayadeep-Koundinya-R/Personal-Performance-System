@@ -8,14 +8,12 @@ import { ambientSynthesizer, AmbienceType } from "@/lib/audio/ambientSynthesizer
 import { ScrollProgressBar } from "@/components/ui/ScrollProgressBar";
 import { ScrollToTop } from "@/components/ui/ScrollToTop";
 import { BrandLogo } from "@/components/BrandLogo";
+import { HeroDemoWalkthrough } from "@/components/home/HeroDemoWalkthrough";
 import {
   Sparkles,
   Zap,
   Flame,
   Trophy,
-  Users,
-  Video,
-  PenTool,
   Bot,
   Calendar,
   BarChart3,
@@ -59,8 +57,6 @@ import {
   FileText,
   Target,
   Monitor,
-  Mic,
-  Maximize2,
   Lock,
 } from "lucide-react";
 
@@ -76,10 +72,10 @@ interface FeatureItem {
 
 const ALL_FEATURES: FeatureItem[] = [
   {
-    icon: Video,
+    icon: Target,
     category: "Focus & Sync",
-    title: "Mesh Video Focus Rooms",
-    desc: "Drop-in study rooms with camera/mic controls, low-latency signaling, and multi-user grid.",
+    title: "Deep Work Focus Studio",
+    desc: "Distraction-free Pomodoro timer with 15m/25m/45m sprints, zen mode overlay, and session logging.",
     status: "Live & Ready",
     isHero: true,
   },
@@ -94,8 +90,8 @@ const ALL_FEATURES: FeatureItem[] = [
   {
     icon: Bot,
     category: "Intelligence",
-    title: "Dual-Engine AI Performance Coach",
-    desc: "Intelligent coaching powered by cloud reasoning or 100% private local Ollama LLMs.",
+    title: "Local AI Performance Coach",
+    desc: "Private rule-based coaching audits and optional local Ollama support — zero cloud lock-in.",
     status: "Live & Ready",
     isHero: true,
   },
@@ -110,8 +106,8 @@ const ALL_FEATURES: FeatureItem[] = [
   {
     icon: Trophy,
     category: "Discipline",
-    title: "Championship Live Leaderboard",
-    desc: "Real-time synchronization with dynamic XP ranking, weekly podiums, and milestone badges.",
+    title: "Trophy Room & Milestone Badges",
+    desc: "Dynamic XP leveling, milestone badge unlocks across consistency tiers, and daily momentum tracking.",
     status: "Live & Ready",
     isHero: true,
   },
@@ -119,36 +115,36 @@ const ALL_FEATURES: FeatureItem[] = [
     icon: BarChart3,
     category: "Analytics",
     title: "Deep Performance Analytics",
-    desc: "Completion rates, habit velocity, category heatmaps, energy correlations, and PDF exports.",
+    desc: "Completion rates, habit velocity, category heatmaps, energy correlations, and JSON/CSV exports.",
     status: "Live & Ready",
     isHero: true,
   },
   {
-    icon: PenTool,
-    category: "Focus & Sync",
-    title: "Collaborative Realtime Whiteboard",
-    desc: "Multi-user canvas with real-time coordinate streaming, stroke styles, and instant PNG export.",
+    icon: Layers,
+    category: "Discipline",
+    title: "Guided Morning & Evening Rituals",
+    desc: "Structured daily kickoff, two-minute minimum micro-habits, and evening wind-down checklists.",
     status: "Live & Ready",
   },
   {
-    icon: Maximize2,
+    icon: Smartphone,
     category: "Focus & Sync",
-    title: "Pop-Out Window & PiP Mode",
-    desc: "Open focus meetings in dedicated floating browser windows without losing your active habit queue.",
+    title: "Persistent Floating Mini Timer",
+    desc: "Keep active focus countdowns visible across every dashboard section without interrupting flow.",
     status: "Live & Ready",
   },
   {
     icon: FileText,
     category: "Intelligence",
-    title: "NLP Lecture to Habit Stack",
-    desc: "Client-side syllabus and lecture extractor with 1-click automatic daily routine installation.",
+    title: "Goal-to-Habit Template Architect",
+    desc: "Turn study, coding, or wellness goals into structured daily routines with 1-click starter packs.",
     status: "Live & Ready",
   },
   {
     icon: Clock,
     category: "Intelligence",
     title: "Circadian Rhythm Habit Alarms",
-    desc: "Biological peak energy alarms with custom 432Hz soundscapes, snooze limits, and Web Push.",
+    desc: "Biological peak energy alarms with custom 432Hz soundscapes, snooze limits, and alerts.",
     status: "Live & Ready",
   },
   {
@@ -159,17 +155,17 @@ const ALL_FEATURES: FeatureItem[] = [
     status: "Live & Ready",
   },
   {
-    icon: Users,
+    icon: Shield,
     category: "Discipline",
-    title: "Co-Op Squad Habit Quests",
-    desc: "Collaborative guild quest milestones with real-time broadcast of squad completion progress.",
+    title: "Offline-First Sync Queue & PWA",
+    desc: "Installable Progressive Web App with offline completion queueing and automatic cloud sync.",
     status: "Live & Ready",
   },
   {
     icon: Target,
     category: "Discipline",
     title: "Focus Studio & Synced Pomodoro",
-    desc: "Synchronized 25/5 Pomodoro timers with XP multipliers, audio chimes, and session history.",
+    desc: "25/5 Pomodoro sprints with XP rewards, completion audio chimes, and deep work history.",
     status: "Live & Ready",
   },
   {
@@ -187,35 +183,35 @@ const ALL_FEATURES: FeatureItem[] = [
     status: "Live & Ready",
   },
   {
-    icon: GraduationCap,
+    icon: TrendingUp,
     category: "Analytics",
-    title: "Mentor & Classroom Marketplace",
-    desc: "Browse and create cohort classrooms with syllabus habits, live Q&A, and verified mentor badges.",
-    status: "WebRTC Beta",
+    title: "Velocity & Circadian Insights",
+    desc: "Spot energy dips, compare best performing days, and export weekly performance reports.",
+    status: "Live & Ready",
   },
 ];
 
 /* ── FAQ Items ────────────────────────────────────────── */
 const FAQS = [
   {
-    q: "What makes PPS fundamentally different from Zoom, Habitica, or Notion?",
-    a: "PPS is the first unified Personal Performance System combining real-time drop-in focus rooms, synced 25-minute Pomodoros, procedural 432Hz soundscapes, dual-engine AI coaching, and gamified streak auto-shields in one cohesive, offline-capable workspace.",
+    q: "What makes PPS fundamentally different from Notion or generic habit apps?",
+    a: "PPS is a unified Personal Performance System combining a distraction-free Focus Studio Pomodoro timer, procedural 432Hz soundscapes, circadian reminders, private local coaching, and gamified streak auto-shields in one cohesive, offline-capable workspace.",
   },
   {
     q: "How does the procedural 432Hz Soundscape work without downloading audio files?",
     a: "PPS uses native Web Audio API oscillators and bandpass biquad filters to synthesize binaural alpha waves (432Hz harmonic tuning), soft rain, coffee shop murmurs, and library ambience directly on your device CPU. Zero lag, zero bandwidth, and works 100% offline.",
   },
   {
-    q: "Can I host focus rooms in a separate window or Picture-in-Picture?",
-    a: "Yes. In 1 click, you can pop out your focus room into a standalone Zoom/Google Meet styled window or minimize it to a floating Picture-in-Picture widget while navigating your habits.",
+    q: "Can I keep the focus timer running while browsing other dashboard sections?",
+    a: "Yes. Your active Pomodoro sprint persists inside a Floating Mini Timer widget so you can check your calendar, log reflections, or inspect analytics without resetting your timer.",
   },
   {
     q: "Is the core version free for individual students and creators?",
-    a: "Yes. The Personal Free plan gives you up to 15 active habits, 3 study squads, daily 60m focus rooms, Pomodoro timer, and streak tracking with no credit card required.",
+    a: "Yes. The Personal Free plan includes daily habit tracking, Pomodoro Focus Studio sessions, 432Hz procedural audio, calendar heatmaps, reflections, and streak protection with no credit card required.",
   },
   {
-    q: "How does the dual-engine AI Coach protect my privacy?",
-    a: "You can choose between Google Gemini cloud execution for complex reasoning or 100% private local Ollama LLM execution running on your own machine. Your habit notes and personal goals never leave your computer if you choose local mode.",
+    q: "How does the local-first AI Coach protect my privacy?",
+    a: "PPS V1 runs a local rule-based performance coach directly in your browser (with optional local Ollama integration) so your habits and reflection notes stay private on your device.",
   },
 ];
 
@@ -408,6 +404,12 @@ export const HomePage: React.FC = () => {
             >
               Science
             </button>
+            <button
+              onClick={() => document.getElementById("manifesto")?.scrollIntoView({ behavior: "smooth" })}
+              className="text-muted-foreground hover:text-foreground transition-colors px-3 py-2 rounded-xl hover:bg-surface cursor-pointer"
+            >
+              Manifesto
+            </button>
             {/* <Link
               to="/marketplace"
               className="text-muted-foreground hover:text-foreground transition-colors px-3 py-2 rounded-xl hover:bg-surface"
@@ -523,6 +525,15 @@ export const HomePage: React.FC = () => {
               >
                 Science & Circadian Engine
               </button>
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  document.getElementById("manifesto")?.scrollIntoView({ behavior: "smooth" });
+                }}
+                className="w-full text-left p-2.5 rounded-xl hover:bg-surface text-foreground"
+              >
+                Core Manifesto
+              </button>
               {/* <Link
                 to="/marketplace"
                 onClick={() => setMobileMenuOpen(false)}
@@ -575,18 +586,18 @@ export const HomePage: React.FC = () => {
         <motion.div initial="hidden" animate="visible" variants={fadeUp} custom={0} className="max-w-4xl mx-auto space-y-6">
           <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-primary bg-primary/10 border border-primary/25 px-4 py-1.5 rounded-full uppercase tracking-wider shadow-xs">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Multiplayer Discipline & Real-Time Focus Architecture</span>
+            <span>Single-Player Discipline & Circadian Focus Architecture</span>
           </div>
 
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black font-mono leading-[1.08] tracking-tight text-foreground">
-            Stop Studying Alone. <br />
+            Stop Relying On Willpower. <br />
             <span className="bg-gradient-to-r from-primary via-cyan-400 to-amber-400 bg-clip-text text-transparent">
-              Build Relentless Focus With Your Squad.
+              Build Relentless Daily Consistency.
             </span>
           </h1>
 
-          <p className="text-xs sm:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed font-medium">
-            The all-in-one personal performance system combining live drop-in video focus rooms, synchronized Pomodoro sprints, procedural 432Hz soundscapes, and gamified Kaizen habit streaks.
+          <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed font-medium">
+            The all-in-one personal performance system combining distraction-free Pomodoro sprints, procedural 432Hz soundscapes, guided daily reflections, and gamified Kaizen habit streaks.
           </p>
 
           <div className="flex items-center justify-center gap-3.5 flex-wrap pt-2">
@@ -594,7 +605,7 @@ export const HomePage: React.FC = () => {
               to={hasActiveAccount ? "/dashboard" : "/login?tab=signup"}
               className="bg-primary text-primary-foreground py-3.5 px-8 rounded-2xl text-xs sm:text-sm font-bold hover:bg-primary/90 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl shadow-primary/20 hover:shadow-2xl hover:shadow-primary/30 flex items-center gap-2 cursor-pointer"
             >
-              <span>{hasActiveAccount ? "Launch Dashboard" : "Start Free Study Sprint"}</span>
+              <span>{hasActiveAccount ? "Launch Dashboard" : "Start Free Today"}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
 
@@ -604,6 +615,14 @@ export const HomePage: React.FC = () => {
             >
               <Play className="w-3.5 h-3.5 text-primary" />
               <span>Try Live Interactive Demo</span>
+            </button>
+
+            <button
+              onClick={() => document.getElementById("demo-video")?.scrollIntoView({ behavior: "smooth" })}
+              className="text-xs sm:text-sm text-primary border border-primary/30 bg-primary/10 py-3.5 px-5 rounded-2xl hover:bg-primary/20 transition-all font-semibold cursor-pointer flex items-center gap-2"
+            >
+              <Play className="w-3.5 h-3.5" />
+              <span>Watch 60s Walkthrough</span>
             </button>
           </div>
 
@@ -631,7 +650,7 @@ export const HomePage: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 pt-8 max-w-3xl mx-auto">
             {[
               { label: "Engineered Capabilities", val: "16+", icon: Layers, color: "text-primary" },
-              { label: "Drop-In Focus Rooms", val: "24/7", icon: Video, color: "text-cyan-400" },
+              { label: "Offline PWA Sync", val: "24/7", icon: Smartphone, color: "text-cyan-400" },
               { label: "Procedural Soundscapes", val: "0 KB", icon: Headphones, color: "text-amber-400" },
               { label: "Local AI Coach Privacy", val: "100%", icon: ShieldCheck, color: "text-purple-400" },
             ].map((m, i) => {
@@ -642,11 +661,13 @@ export const HomePage: React.FC = () => {
                     <Icon className={`w-4 h-4 ${m.color}`} />
                     <span className={`text-2xl sm:text-3xl font-mono font-black ${m.color}`}>{m.val}</span>
                   </div>
-                  <div className="text-[11px] font-semibold text-muted-foreground">{m.label}</div>
+                  <div className="text-xs sm:text-sm font-semibold text-muted-foreground">{m.label}</div>
                 </div>
               );
             })}
           </div>
+          {/* Embedded 60s Demo Walkthrough Player */}
+          <HeroDemoWalkthrough />
         </motion.div>
       </section>
 
@@ -660,31 +681,31 @@ export const HomePage: React.FC = () => {
           <h2 className="text-3xl sm:text-5xl font-black font-mono tracking-tight">
             Designed for Uncompromising Focus
           </h2>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl mx-auto leading-relaxed">
+          <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed font-medium">
             A cohesive dark-mode workspace engineered to eliminate distractions, enforce discipline, and track compounding personal growth.
           </p>
         </div>
 
         {/* Bento Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {/* Bento Tile 1: Live Mesh Focus Room Studio (Large 2-col) */}
+          {/* Bento Tile 1: Focus Studio & Circadian Sprint (Large 2-col) */}
           <div className="md:col-span-2 lg:col-span-2 rounded-3xl bg-card/85 backdrop-blur-xl border border-border/80 p-6 shadow-xl flex flex-col justify-between space-y-4 hover:border-primary/50 hover:scale-[1.01] hover:shadow-2xl hover:shadow-primary/8 transition-all duration-200">
             <div className="flex items-center justify-between pb-3 border-b border-border/60">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-xs font-mono font-bold text-foreground">Room: Stanford Alpha Sprint</span>
+                <span className="text-xs font-mono font-bold text-foreground">Focus Studio: Deep Work Block</span>
               </div>
-              <span className="text-[11px] font-mono font-bold text-primary bg-primary/10 border border-primary/20 px-2.5 py-0.5 rounded-full">
+              <span className="text-xs font-mono font-bold text-primary bg-primary/10 border border-primary/20 px-2.5 py-0.5 rounded-full">
                 24:45 Remaining
               </span>
             </div>
 
-            {/* Video Mesh Mockup Tiles */}
-            <div className="grid grid-cols-3 gap-2.5 my-auto">
+            {/* Focus Sprint Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 my-auto">
               {[
-                { name: "Jayadeep (Host)", initial: "JH", status: "Speaking", color: "border-primary" },
-                { name: "Alex V.", initial: "AV", status: "Muted", color: "border-border" },
-                { name: "Priya R.", initial: "PR", status: "Active", color: "border-cyan-500/40" },
+                { name: "AM Peak Block", initial: "08:30", status: "25m Sprint", color: "border-primary" },
+                { name: "432Hz Alpha", initial: "Audio", status: "0 KB Synth", color: "border-border" },
+                { name: "Streak Reward", initial: "+10", status: "XP Earned", color: "border-cyan-500/40" },
               ].map((p, idx) => (
                 <div
                   key={idx}
@@ -693,9 +714,9 @@ export const HomePage: React.FC = () => {
                   <div className="w-10 h-10 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center text-xs font-mono font-black text-primary">
                     {p.initial}
                   </div>
-                  <div className="text-[11px] font-bold text-foreground truncate w-full">{p.name}</div>
-                  <span className="text-[9.5px] font-mono text-muted-foreground flex items-center gap-1">
-                    <Mic className="w-2.5 h-2.5 text-muted-foreground" />
+                  <div className="text-xs sm:text-sm font-bold text-foreground truncate w-full">{p.name}</div>
+                  <span className="text-xs font-mono text-muted-foreground flex items-center gap-1">
+                    <Clock className="w-3 h-3 text-muted-foreground" />
                     {p.status}
                   </span>
                 </div>
@@ -704,10 +725,10 @@ export const HomePage: React.FC = () => {
 
             <div className="pt-2 flex items-center justify-between text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5 font-semibold">
-                <Video className="w-4 h-4 text-cyan-400" />
-                <span>WebRTC Mesh Video + Synced Pomodoro</span>
+                <Zap className="w-4 h-4 text-cyan-400" />
+                <span>Circadian Focus Studio + 25/5 Pomodoro</span>
               </span>
-              <span className="text-[11px] font-mono font-bold text-emerald-400">Zero Lag</span>
+              <span className="text-xs font-mono font-bold text-emerald-400">100% Offline Ready</span>
             </div>
           </div>
 
@@ -730,7 +751,7 @@ export const HomePage: React.FC = () => {
               </div>
 
               <div className="p-3 rounded-xl bg-surface border border-border/80 space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] font-mono font-bold">
+                <div className="flex items-center justify-between text-xs sm:text-sm font-mono font-bold">
                   <span className="text-muted-foreground">Auto-Freeze Credits:</span>
                   <span className="text-primary">2 Shields Active</span>
                 </div>
@@ -740,8 +761,8 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="text-[11px] text-muted-foreground font-mono flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <div className="text-xs text-muted-foreground font-mono flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
               <span>Zero Penalty Freezes protect your hard-earned streak.</span>
             </div>
           </div>
@@ -754,7 +775,7 @@ export const HomePage: React.FC = () => {
             </div>
 
             <div className="p-3.5 rounded-2xl bg-surface border border-purple-500/20 space-y-2">
-              <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold text-purple-400">
+              <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-purple-400">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Routine Synthesizer:</span>
               </div>
@@ -763,8 +784,8 @@ export const HomePage: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground border-t border-border/50 pt-2">
-              <span>Cloud Gemini + Local Ollama</span>
+            <div className="flex items-center justify-between text-xs font-mono text-muted-foreground border-t border-border/50 pt-2">
+              <span>Local Rule-Based Coach + Ollama</span>
               <span className="text-emerald-400 font-bold">100% Private</span>
             </div>
           </div>
@@ -803,8 +824,8 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="text-[11px] text-muted-foreground font-mono">
-              Export 1-click PDF executive reports for mentors.
+            <div className="text-xs text-muted-foreground font-mono">
+              Export weekly performance snapshots & CSV/JSON backups.
             </div>
           </div>
 
@@ -822,29 +843,29 @@ export const HomePage: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex items-center gap-1.5 text-[11px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-xl font-bold">
+            <div className="flex items-center gap-1.5 text-xs font-mono text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-xl font-bold">
               <Volume2 className="w-3.5 h-3.5" />
               <span>Offline Ready • 0 KB Storage</span>
             </div>
           </div>
 
-          {/* Bento Tile 6: Collaborative Whiteboard */}
+          {/* Bento Tile 6: Daily Guided Reflections & Audit */}
           <div className="md:col-span-2 lg:col-span-2 rounded-3xl bg-card/85 backdrop-blur-xl border border-border/80 p-6 shadow-xl flex flex-col justify-between space-y-4 hover:border-primary/50 hover:scale-[1.01] hover:shadow-2xl hover:shadow-primary/8 transition-all duration-200">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <PenTool className="w-4 h-4 text-primary" />
-                <span className="text-xs font-mono font-bold text-foreground">Real-Time Collaborative Whiteboard</span>
+                <BookOpen className="w-4 h-4 text-primary" />
+                <span className="text-xs font-mono font-bold text-foreground">Evening Reflection & Energy Audit</span>
               </div>
-              <span className="text-[11px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                Multi-User Broadcast
+              <span className="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                Daily Kaizen Loop
               </span>
             </div>
 
             <div className="p-4 rounded-2xl bg-surface/70 border border-border/80 flex items-center justify-between">
               <div className="space-y-1">
-                <div className="text-xs font-bold text-foreground">Interactive Engineering Canvas</div>
-                <div className="text-[11px] text-muted-foreground">
-                  Sketch system architectures, solve equations, and export high-res PNGs synchronously.
+                <div className="text-xs font-bold text-foreground">Structured Win & Bottleneck Logs</div>
+                <div className="text-xs sm:text-sm text-muted-foreground">
+                  Capture daily wins, rate mood & energy levels, and spot weekly execution patterns.
                 </div>
               </div>
               <div className="flex items-center gap-1.5">
@@ -855,8 +876,8 @@ export const HomePage: React.FC = () => {
             </div>
 
             <div className="flex items-center justify-between text-xs text-muted-foreground font-mono pt-1">
-              <span>Coordinate Streaming via STUN Signaling</span>
-              <span className="text-primary font-bold">Export PNG Supported</span>
+              <span>Local-First Storage + Supabase RLS Sync</span>
+              <span className="text-primary font-bold">JSON & CSV Backup Ready</span>
             </div>
           </div>
         </div>
@@ -891,18 +912,18 @@ export const HomePage: React.FC = () => {
                     <div className="w-12 h-12 rounded-2xl bg-surface border border-border/80 flex items-center justify-center text-primary group-hover:scale-110 group-hover:bg-primary/10 transition-all">
                       <Icon className="w-6 h-6 text-primary" />
                     </div>
-                    <span className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-surface border border-border/60 text-muted-foreground font-bold">
+                    <span className="text-xs font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-surface border border-border/60 text-muted-foreground font-bold">
                       {feat.category}
                     </span>
                   </div>
-                  <h3 className="text-base font-bold text-foreground group-hover:text-primary transition-colors">
+                  <h3 className="text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
                     {feat.title}
                   </h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
+                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                     {feat.desc}
                   </p>
                 </div>
-                <div className="text-[11px] font-mono text-primary font-bold pt-3 border-t border-border/40 flex items-center justify-between">
+                <div className="text-xs font-mono text-primary font-bold pt-3 border-t border-border/40 flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-500" />
                     <span>{feat.status}</span>
@@ -918,7 +939,7 @@ export const HomePage: React.FC = () => {
         <div className="text-center pt-2">
           <button
             onClick={() => setShowAllFeatures(!showAllFeatures)}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-surface border border-border/80 hover:border-primary/50 text-foreground font-bold text-xs transition-all cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-surface border border-border/80 hover:border-primary/50 text-foreground font-bold text-xs sm:text-sm transition-all cursor-pointer shadow-xs"
           >
             <span>{showAllFeatures ? "Hide Secondary Capabilities" : "Explore All 16 Architecture Modules"}</span>
             {showAllFeatures ? <ChevronUp className="w-4 h-4 text-primary" /> : <ChevronDown className="w-4 h-4 text-primary" />}
@@ -943,14 +964,14 @@ export const HomePage: React.FC = () => {
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
                         <Icon className="w-5 h-5 text-primary" />
-                        <span className="text-[9.5px] font-mono uppercase px-2 py-0.5 rounded-full bg-surface text-muted-foreground">
+                        <span className="text-xs font-mono uppercase px-2 py-0.5 rounded-full bg-surface text-muted-foreground font-semibold">
                           {feat.category}
                         </span>
                       </div>
-                      <h4 className="text-xs font-bold text-foreground">{feat.title}</h4>
-                      <p className="text-[11px] text-muted-foreground leading-relaxed">{feat.desc}</p>
+                      <h4 className="text-xs sm:text-sm font-bold text-foreground">{feat.title}</h4>
+                      <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">{feat.desc}</p>
                     </div>
-                    <div className="text-[10px] font-mono text-emerald-400 font-bold pt-2 border-t border-border/40">
+                    <div className="text-xs font-mono text-emerald-400 font-bold pt-2 border-t border-border/40">
                       {feat.status}
                     </div>
                   </div>
@@ -987,10 +1008,10 @@ export const HomePage: React.FC = () => {
             </div>
 
             {/* Clean Tab Selector (Lucide Icons) */}
-            <div className="flex items-center gap-1 bg-surface border border-border p-1 rounded-xl text-xs font-bold">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 bg-surface border border-border p-1 rounded-xl text-xs font-bold">
               <button
                 onClick={() => setActiveSimTab("pomodoro")}
-                className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   activeSimTab === "pomodoro"
                     ? "bg-primary text-primary-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -1001,7 +1022,7 @@ export const HomePage: React.FC = () => {
               </button>
               <button
                 onClick={() => setActiveSimTab("soundscape")}
-                className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   activeSimTab === "soundscape"
                     ? "bg-primary text-primary-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -1012,7 +1033,7 @@ export const HomePage: React.FC = () => {
               </button>
               <button
                 onClick={() => setActiveSimTab("ai")}
-                className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   activeSimTab === "ai"
                     ? "bg-primary text-primary-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -1039,7 +1060,7 @@ export const HomePage: React.FC = () => {
                   <div className="text-5xl sm:text-6xl font-mono font-black text-primary tracking-tight">
                     {formatPomoTime(pomoSeconds)}
                   </div>
-                  <div className="text-[11px] text-muted-foreground mt-1">25-minute deep focus cycle</div>
+                  <div className="text-xs sm:text-sm text-muted-foreground mt-1">25-minute deep focus cycle</div>
                 </div>
                 <div className="flex items-center justify-center gap-3">
                   <button
@@ -1050,14 +1071,16 @@ export const HomePage: React.FC = () => {
                     <span>{pomoRunning ? "Pause Sprint" : "Start Sprint"}</span>
                   </button>
                   <button
+                    type="button"
                     onClick={() => {
                       setPomoRunning(false);
                       setPomoSeconds(25 * 60);
                     }}
                     className="p-2.5 rounded-xl bg-surface border border-border text-muted-foreground hover:text-foreground transition-all cursor-pointer"
                     title="Reset Timer"
+                    aria-label="Reset Timer"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
+                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -1096,7 +1119,7 @@ export const HomePage: React.FC = () => {
                         <span>{h.name}</span>
                       </div>
                       <span
-                        className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                        className={`text-xs font-mono font-bold px-2 py-0.5 rounded-full ${
                           h.done ? "text-emerald-400 bg-emerald-500/10" : "text-primary bg-primary/10"
                         }`}
                       >
@@ -1106,7 +1129,7 @@ export const HomePage: React.FC = () => {
                   ))}
                 </div>
 
-                <div className="text-[11px] text-muted-foreground text-center font-mono">
+                <div className="text-xs text-muted-foreground text-center font-mono">
                   Click any habit to test live XP rewards and streak calculation.
                 </div>
               </div>
@@ -1162,7 +1185,7 @@ export const HomePage: React.FC = () => {
                       <div className="flex items-center justify-between">
                         <Icon className="w-5 h-5" />
                         <span
-                          className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                          className={`text-xs font-mono font-bold px-2 py-0.5 rounded-full ${
                             isPlaying ? "bg-white/20 text-white" : "bg-surface text-muted-foreground"
                           }`}
                         >
@@ -1171,7 +1194,7 @@ export const HomePage: React.FC = () => {
                       </div>
                       <div>
                         <div className="text-xs font-bold">{s.label}</div>
-                        <div className={`text-[10px] ${isPlaying ? "text-white/80" : "text-muted-foreground"}`}>{s.desc}</div>
+                        <div className={`text-xs ${isPlaying ? "text-white/80" : "text-muted-foreground"}`}>{s.desc}</div>
                       </div>
                     </button>
                   );
@@ -1214,7 +1237,7 @@ export const HomePage: React.FC = () => {
               </div>
 
               {/* Quick Prompt Chips */}
-              <div className="flex items-center gap-2 flex-wrap text-[11px]">
+              <div className="flex items-center gap-2 flex-wrap text-xs sm:text-sm">
                 <span className="text-muted-foreground font-mono">Quick Prompts:</span>
                 {[
                   "Crack FAANG SWE Interview in 6 Months",
@@ -1236,7 +1259,7 @@ export const HomePage: React.FC = () => {
 
               {/* Generated Stack Display */}
               <div className="p-4 rounded-xl bg-card border border-primary/20 space-y-2">
-                <div className="text-[11px] font-mono font-bold uppercase text-primary tracking-wider flex items-center gap-1.5">
+                <div className="text-xs font-mono font-bold uppercase text-primary tracking-wider flex items-center gap-1.5">
                   <Bot className="w-3.5 h-3.5" />
                   <span>Synthesized Daily Habit Stack:</span>
                 </div>
@@ -1244,7 +1267,7 @@ export const HomePage: React.FC = () => {
                   {aiGeneratedStack.map((s, idx) => (
                     <div key={idx} className="p-2.5 rounded-lg bg-surface/70 border border-border/70 flex items-center justify-between text-xs">
                       <span className="font-bold text-foreground">{s.name}</span>
-                      <span className="text-[10px] font-mono bg-primary/10 text-primary px-2 py-0.5 rounded-md border border-primary/20">
+                      <span className="text-xs font-mono bg-primary/10 text-primary px-2 py-0.5 rounded-md border border-primary/20">
                         {s.category} • {s.priority}
                       </span>
                     </div>
@@ -1266,7 +1289,7 @@ export const HomePage: React.FC = () => {
           <h2 className="text-3xl sm:text-5xl font-black font-mono tracking-tight">
             How Top Achievers Use PPS
           </h2>
-          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+          <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed">
             Select your discipline profile to preview how PPS organizes daily rituals, focus sprints, and accountability.
           </p>
 
@@ -1308,7 +1331,7 @@ export const HomePage: React.FC = () => {
                   Competitive Exam & Board Sprint Routine
                 </h3>
                 <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                  "Studying 8+ hours a day alone in a room leads to motivation crashes by week three. With PPS, our 4-person study squad joins the <strong>8:00 AM Focus Room</strong> every morning. The synced 25m Pomodoros and streak shields keep our entire cohort relentlessly on track."
+                  "Studying 8+ hours a day alone without structure leads to burnout by week three. With PPS, I launch an <strong>8:00 AM Focus Studio sprint</strong> paired with 432Hz soundscapes every morning. Synced streak shields and evening reflections keep my daily study chain unbroken."
                 </p>
                 <div className="flex items-center gap-3 pt-2 border-t border-border/40">
                   <div className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center font-mono font-bold text-amber-400">
@@ -1316,7 +1339,7 @@ export const HomePage: React.FC = () => {
                   </div>
                   <div>
                     <div className="text-xs font-bold text-foreground">Rohan K.</div>
-                    <div className="text-[11px] text-muted-foreground font-mono">AIR 342 Aspirant • Daily Squad Lead</div>
+                    <div className="text-xs text-muted-foreground font-mono">Competitive Exam Aspirant • Beta User</div>
                   </div>
                 </div>
               </div>
@@ -1331,7 +1354,7 @@ export const HomePage: React.FC = () => {
                 ].map((item, idx) => (
                   <div key={idx} className="p-2 rounded-xl bg-card border border-border/60 flex items-center justify-between text-xs font-semibold">
                     <span className="truncate max-w-[150px]">{item.name}</span>
-                    <span className="text-[10px] font-mono text-emerald-400">{item.time}</span>
+                    <span className="text-xs font-mono text-emerald-400">{item.time}</span>
                   </div>
                 ))}
               </div>
@@ -1356,7 +1379,7 @@ export const HomePage: React.FC = () => {
                   </div>
                   <div>
                     <div className="text-xs font-bold text-foreground">Alex V.</div>
-                    <div className="text-[11px] text-muted-foreground font-mono">Software Engineer • Beta Benchmark User</div>
+                    <div className="text-xs text-muted-foreground font-mono">Software Engineer • Beta Benchmark User</div>
                   </div>
                 </div>
               </div>
@@ -1371,7 +1394,7 @@ export const HomePage: React.FC = () => {
                 ].map((item, idx) => (
                   <div key={idx} className="p-2 rounded-xl bg-card border border-border/60 flex items-center justify-between text-xs font-semibold">
                     <span className="truncate max-w-[150px]">{item.name}</span>
-                    <span className="text-[10px] font-mono text-cyan-400">{item.time}</span>
+                    <span className="text-xs font-mono text-cyan-400">{item.time}</span>
                   </div>
                 ))}
               </div>
@@ -1382,13 +1405,13 @@ export const HomePage: React.FC = () => {
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 space-y-4">
                 <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-cyan-400 bg-cyan-500/10 px-3 py-1 rounded-full border border-cyan-500/20 uppercase">
-                  <span>Collaborative Whiteboards & Study Circles</span>
+                  <span>Structured Deep Work & Research Logs</span>
                 </div>
                 <h3 className="text-xl sm:text-2xl font-black font-mono text-foreground">
-                  University Cohorts & Research Groups
+                  University & Independent Research Workflows
                 </h3>
                 <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                  "During final project weeks, our research group pops out the <strong>Meeting Studio window</strong>, sketches architecture diagrams on the real-time whiteboard, and uses the NLP lecture parser to convert syllabus topics directly into our shared daily habit queue."
+                  "During final project weeks, I lock in a 45-minute <strong>Focus Studio sprint</strong> with 432Hz ambient audio, track milestone habits on the circadian calendar, and wrap up with a 2-minute evening reflection audit."
                 </p>
                 <div className="flex items-center gap-3 pt-2 border-t border-border/40">
                   <div className="w-10 h-10 rounded-2xl bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center font-mono font-bold text-cyan-400">
@@ -1396,7 +1419,7 @@ export const HomePage: React.FC = () => {
                   </div>
                   <div>
                     <div className="text-xs font-bold text-foreground">Priya R.</div>
-                    <div className="text-[11px] text-muted-foreground font-mono">Graduate Researcher • Early Adopter</div>
+                    <div className="text-xs text-muted-foreground font-mono">Graduate Researcher • Early Adopter</div>
                   </div>
                 </div>
               </div>
@@ -1405,13 +1428,13 @@ export const HomePage: React.FC = () => {
                 <div className="text-xs font-mono font-bold uppercase text-primary">Daily Research Stack:</div>
                 {[
                   { name: "Literature Review Synthesis", time: "09:00 AM", xp: "+10 XP" },
-                  { name: "Squad Whiteboard Sync", time: "03:00 PM", xp: "+10 XP" },
+                  { name: "Thesis Drafting Sprint", time: "03:00 PM", xp: "+10 XP" },
                   { name: "Data Analysis Sprint", time: "05:30 PM", xp: "+10 XP" },
                   { name: "Daily Journal Audit", time: "09:00 PM", xp: "+10 XP" },
                 ].map((item, idx) => (
                   <div key={idx} className="p-2 rounded-xl bg-card border border-border/60 flex items-center justify-between text-xs font-semibold">
                     <span className="truncate max-w-[150px]">{item.name}</span>
-                    <span className="text-[10px] font-mono text-purple-400">{item.time}</span>
+                    <span className="text-xs font-mono text-purple-400">{item.time}</span>
                   </div>
                 ))}
               </div>
@@ -1430,7 +1453,7 @@ export const HomePage: React.FC = () => {
           <h2 className="text-3xl sm:text-4xl font-black font-mono">
             Biological Alignment & 1% Compounding
           </h2>
-          <p className="text-xs sm:text-sm text-muted-foreground">
+          <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed">
             Habits fail when scheduled against your circadian rhythm. PPS aligns cognitive loads with hormone windows and compounds daily progress exponentially.
           </p>
         </div>
@@ -1459,12 +1482,13 @@ export const HomePage: React.FC = () => {
               </div>
               <input
                 type="range"
+                aria-label="Natural wake time"
                 min="5"
                 max="10"
                 step="1"
                 value={wakeHour}
                 onChange={(e) => setWakeHour(parseInt(e.target.value))}
-                className="accent-primary w-40 cursor-pointer"
+                className="accent-primary w-28 sm:w-40 cursor-pointer"
               />
             </div>
 
@@ -1475,8 +1499,8 @@ export const HomePage: React.FC = () => {
                   <div className="text-xs font-mono font-bold text-primary">
                     Cortisol Peak: {formatHour12(peakCognitiveStart)} – {formatHour12(peakCognitiveEnd)}
                   </div>
-                  <div className="text-[11px] text-muted-foreground mt-0.5">
-                    Highest working memory. Best for algorithms, physics, and intense focus rooms.
+                  <div className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+                    Highest working memory. Best for algorithms, physics, and deep solo sprints.
                   </div>
                 </div>
               </div>
@@ -1487,8 +1511,8 @@ export const HomePage: React.FC = () => {
                   <div className="text-xs font-mono font-bold text-amber-400">
                     Physical & Creative Peak: {formatHour12(physicalPeakStart)} – {formatHour12(physicalPeakEnd)}
                   </div>
-                  <div className="text-[11px] text-muted-foreground mt-0.5">
-                    Body temperature peak. Ideal for workouts, presentations, and whiteboard collaboration.
+                  <div className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+                    Body temperature peak. Ideal for workouts, writing, and active skill practice.
                   </div>
                 </div>
               </div>
@@ -1499,7 +1523,7 @@ export const HomePage: React.FC = () => {
                   <div className="text-xs font-mono font-bold text-cyan-400">
                     Memory Consolidation: {formatHour12(memoryWinddownStart)} Onwards
                   </div>
-                  <div className="text-[11px] text-muted-foreground mt-0.5">
+                  <div className="text-xs sm:text-sm text-muted-foreground mt-0.5">
                     Melatonin ramp. Best for evening reflection journals and 432Hz ambient sleep audio.
                   </div>
                 </div>
@@ -1529,6 +1553,7 @@ export const HomePage: React.FC = () => {
               </div>
               <input
                 type="range"
+                aria-label="Streak length in days"
                 min="7"
                 max="365"
                 step="7"
@@ -1580,11 +1605,11 @@ export const HomePage: React.FC = () => {
               <span className="text-xs font-mono font-bold text-foreground">Circadian Energy Blocks</span>
             </div>
             <h3 className="text-lg font-black font-mono">Peak-Aligned Scheduling</h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
+            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
               Habits automatically slot into your cortisol peak (9–11am), post-lunch dip shield, and evening wind-down windows. No manual guesswork — your biology drives the schedule.
             </p>
-            <div className="flex items-center gap-2 text-[10px] font-mono text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">
-              <Zap className="w-3 h-3" />
+            <div className="flex items-center gap-2 text-xs font-mono text-primary bg-primary/10 px-2.5 py-1 rounded-full border border-primary/20">
+              <Zap className="w-3.5 h-3.5" />
               <span>45/15 Flow Rhythms</span>
             </div>
           </div>
@@ -1596,27 +1621,27 @@ export const HomePage: React.FC = () => {
               <span className="text-xs font-mono font-bold text-foreground">45/15 Flow Rhythms</span>
             </div>
             <h3 className="text-lg font-black font-mono">Ultradian-Optimized Sprints</h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              45-minute deep focus blocks followed by 15-minute recharge windows. Mirrors natural ultradian cycles. Built-in proof-of-effort: room presence + timer sync + ambient audio = anti-gaming verification.
+            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+              45-minute deep focus blocks followed by 15-minute recharge windows. Mirrors natural ultradian cycles with synchronized Pomodoro timers and 432Hz ambient acoustics.
             </p>
-            <div className="flex items-center gap-2 text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-              <ShieldCheck className="w-3 h-3" />
-              <span>Anti-Gaming Proof</span>
+            <div className="flex items-center gap-2 text-xs font-mono text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Focused Execution</span>
             </div>
           </div>
 
-          {/* Anti-Gaming Proof-of-Effort */}
+          {/* Honest Effort Verification */}
           <div className="p-6 rounded-3xl bg-card/85 backdrop-blur-xl border border-border/80 shadow-xl hover:border-primary/50 hover:scale-[1.01] hover:shadow-2xl hover:shadow-primary/8 transition-all duration-200 space-y-3">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-primary" />
-              <span className="text-xs font-mono font-bold text-foreground">Anti-Gaming Proof-of-Effort</span>
+              <span className="text-xs font-mono font-bold text-foreground">Measured Progress & Accountability</span>
             </div>
             <h3 className="text-lg font-black font-mono">Real Work, Real Rewards</h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Streaks, XP, and badges only unlock when WebRTC room presence + Pomodoro completion + audio focus sync are all verified. No click-farming, no idle credit. Zero-trust discipline architecture.
+            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+              Every streak, XP milestone, and badge reflects completed habits, timed Pomodoro focus sessions, and daily reflection logs. Zero inflated busywork.
             </p>
-            <div className="flex items-center gap-2 text-[10px] font-mono text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">
-              <CheckCircle2 className="w-3 h-3" />
+            <div className="flex items-center gap-2 text-xs font-mono text-primary bg-primary/10 px-2.5 py-1 rounded-full border border-primary/20">
+              <CheckCircle2 className="w-3.5 h-3.5" />
               <span>Zero-Trust Verified</span>
             </div>
           </div>
@@ -1628,89 +1653,96 @@ export const HomePage: React.FC = () => {
               <span className="text-xs font-mono font-bold text-foreground">Zero-Distraction Focus</span>
             </div>
             <h3 className="text-lg font-black font-mono">Immersive Workspace</h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
+            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
               Dark-mode bento grid, procedural 432Hz soundscapes (0 KB), synced multiplayer timer, and AI coach that never leaves the tab. Notification shielding, keyboard-first navigation, and biometric app lock for deep work integrity.
             </p>
-            <div className="flex items-center gap-2 text-[10px] font-mono text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20">
-              <Target className="w-3 h-3" />
+            <div className="flex items-center gap-2 text-xs font-mono text-cyan-400 bg-cyan-500/10 px-2.5 py-1 rounded-full border border-cyan-500/20">
+              <Target className="w-3.5 h-3.5" />
               <span>Keyboard-First</span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ═══════════ MENTOR & EDUCATOR MARKETPLACE BANNER — HIDDEN FOR V1 (V2 RE-ENABLE) ═══════════ */}
-      {/* <section className="relative z-10 max-w-7xl mx-auto px-6 py-12">
-        <div className="p-8 sm:p-12 rounded-3xl bg-gradient-to-r from-amber-500/10 via-card to-primary/10 border border-border/80 flex flex-col lg:flex-row items-center justify-between gap-8 shadow-2xl">
-          <div className="space-y-4 max-w-xl">
-            <div className="inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase text-amber-400 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20">
-              <GraduationCap className="w-3.5 h-3.5" />
-              <span>Mentor Marketplace & Educator Suite</span>
+      {/* ═══════════ THE PPS EXECUTION MANIFESTO ═══════════ */}
+      <section id="manifesto" className="relative z-10 max-w-7xl mx-auto px-6 py-16 space-y-10">
+        <div className="text-center space-y-3 max-w-3xl mx-auto">
+          <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-primary bg-primary/10 px-3.5 py-1 rounded-full border border-primary/20 uppercase tracking-wider">
+            <Shield className="w-3.5 h-3.5" />
+            <span>The PPS Execution Manifesto</span>
+          </div>
+          <h2 className="text-3xl sm:text-5xl font-black font-mono tracking-tight text-foreground">
+            Systems Over Willpower. Always.
+          </h2>
+          <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed font-medium">
+            Most productivity apps sell the illusion of progress through endless checklists and superficial gamification. PPS was engineered on four non-negotiable laws of sustained human performance.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto">
+          <div className="p-6 sm:p-8 rounded-3xl bg-card/90 backdrop-blur-xl border border-border/80 shadow-xl space-y-4 hover:border-primary/50 transition-all">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-mono font-black text-sm">
+                01
+              </div>
+              <h3 className="text-lg sm:text-xl font-bold font-mono text-foreground">
+                Willpower is Finite. Architecture is Inevitable.
+              </h3>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black font-mono leading-tight">
-              Learn Directly from Verified Mentors & Educators
-            </h2>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Book seats in live interactive workshops, join cohort focus rooms, and automatically transform lecture notes into actionable daily habit queues with our AI engine.
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Surges of motivation disappear by week two. PPS automates discipline through circadian time blocks, 45/15 ultradian sprints, and low-friction two-minute habit initiations that execute even on your lowest energy days.
             </p>
-            <div className="flex items-center gap-3 pt-2">
-              <Link
-                to="/marketplace"
-                className="px-5 py-2.5 rounded-2xl bg-amber-500 text-black font-bold text-xs hover:bg-amber-400 transition-all shadow-md"
-              >
-                Browse Marketplace →
-              </Link>
-              <Link
-                to="/pricing"
-                className="px-4 py-2.5 rounded-2xl bg-surface border border-border/80 text-foreground hover:border-primary/40 font-semibold text-xs transition-all"
-              >
-                Host as Mentor
-              </Link>
-            </div>
           </div>
 
-          <div className="w-full lg:w-96 space-y-3">
-            <div className="p-3.5 rounded-2xl bg-surface/80 border border-border/80 flex items-center justify-between hover:border-amber-500/40 transition-all">
-              <div className="flex items-center gap-3">
-                <Zap className="w-5 h-5 text-amber-400" />
-                <div>
-                  <div className="text-xs font-bold text-foreground">Interactive Masterclasses</div>
-                  <div className="text-[10px] text-muted-foreground font-mono">Screen Sharing & Real-Time Q&A</div>
-                </div>
+          <div className="p-6 sm:p-8 rounded-3xl bg-card/90 backdrop-blur-xl border border-border/80 shadow-xl space-y-4 hover:border-primary/50 transition-all">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 font-mono font-black text-sm">
+                02
               </div>
-              <span className="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-lg border border-emerald-500/20">Live</span>
+              <h3 className="text-lg sm:text-xl font-bold font-mono text-foreground">
+                Zero Vanity Metrics. 100% Honest Effort.
+              </h3>
             </div>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              We reject artificial gamification and inflated completion scores. Every XP point, badge, and streak tier requires verified time in Focus Studio, active habit completion, or thoughtful cognitive reflection logs.
+            </p>
+          </div>
 
-            <div className="p-3.5 rounded-2xl bg-surface/80 border border-border/80 flex items-center justify-between hover:border-amber-500/40 transition-all">
-              <div className="flex items-center gap-3">
-                <Bot className="w-5 h-5 text-primary" />
-                <div>
-                  <div className="text-xs font-bold text-foreground">AI Lecture to Habit Stack</div>
-                  <div className="text-[10px] text-muted-foreground font-mono">Automatic Syllabus Extractor</div>
-                </div>
+          <div className="p-6 sm:p-8 rounded-3xl bg-card/90 backdrop-blur-xl border border-border/80 shadow-xl space-y-4 hover:border-primary/50 transition-all">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 font-mono font-black text-sm">
+                03
               </div>
-              <span className="text-xs font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-lg border border-primary/20">NLP</span>
+              <h3 className="text-lg sm:text-xl font-bold font-mono text-foreground">
+                Local Sovereignty & Absolute Privacy.
+              </h3>
             </div>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Your daily struggles, cognitive reflections, and ambitious goals belong solely to you. PPS is architected offline-first: procedural soundscapes run locally without downloads, AI coaching can execute on-device, and data exports are instant.
+            </p>
+          </div>
 
-            <div className="p-3.5 rounded-2xl bg-surface/80 border border-border/80 flex items-center justify-between hover:border-amber-500/40 transition-all">
-              <div className="flex items-center gap-3">
-                <BarChart3 className="w-5 h-5 text-amber-400" />
-                <div>
-                  <div className="text-xs font-bold text-foreground">Attendance & Study Analytics</div>
-                  <div className="text-[10px] text-muted-foreground font-mono">1-Click CSV Export for Teachers</div>
-                </div>
+          <div className="p-6 sm:p-8 rounded-3xl bg-card/90 backdrop-blur-xl border border-border/80 shadow-xl space-y-4 hover:border-primary/50 transition-all">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 font-mono font-black text-sm">
+                04
               </div>
-              <span className="text-xs font-mono font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20">CSV</span>
+              <h3 className="text-lg sm:text-xl font-bold font-mono text-foreground">
+                Compounding Is A Mathematical Guarantee.
+              </h3>
             </div>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              A 1% daily improvement yields a 37.78x multiplier in a single year. When life intervenes, automated freeze shields protect consistency from unravelling, transforming temporary lapses into resilient, lifelong momentum.
+            </p>
           </div>
         </div>
-      </section> */}
+      </section>
 
       {/* ═══════════ FAQ SECTION ═══════════ */}
       <section className="relative z-10 max-w-3xl mx-auto px-6 py-16 space-y-6">
         <div className="text-center space-y-2 mb-6">
-          <h2 className="text-3xl font-black font-mono">Frequently Asked Questions</h2>
-          <p className="text-xs text-muted-foreground">Everything you need to know about PPS.</p>
+          <h2 className="text-3xl font-black font-mono text-foreground">Frequently Asked Questions</h2>
+          <p className="text-xs sm:text-sm text-muted-foreground">Everything you need to know about PPS.</p>
         </div>
 
         <div className="space-y-3">
@@ -1718,13 +1750,13 @@ export const HomePage: React.FC = () => {
             <div key={i} className="border border-border/80 rounded-2xl bg-card/80 backdrop-blur-md overflow-hidden">
               <button
                 onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                className="w-full p-4.5 sm:p-5 text-left text-xs font-bold text-foreground flex items-center justify-between cursor-pointer"
+                className="w-full p-4.5 sm:p-5 text-left text-xs sm:text-sm font-bold text-foreground flex items-center justify-between cursor-pointer"
               >
                 <span>{faq.q}</span>
                 <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform duration-200 ${openFaq === i ? "rotate-180" : ""}`} />
               </button>
               {openFaq === i && (
-                <div className="p-4.5 sm:p-5 pt-0 text-xs text-muted-foreground leading-relaxed border-t border-border/40 bg-surface/30">
+                <div className="p-4.5 sm:p-5 pt-0 text-xs sm:text-sm text-muted-foreground leading-relaxed border-t border-border/40 bg-surface/30">
                   {faq.a}
                 </div>
               )}
@@ -1740,7 +1772,7 @@ export const HomePage: React.FC = () => {
             Ready to Unlock Your Peak Consistency?
           </h2>
           <p className="text-xs sm:text-base text-white/90 max-w-xl mx-auto leading-relaxed">
-            Join students, high-performing squads, and verified mentors leveling up together on PPS.
+            Start building calm, measurable daily consistency with habits, Pomodoro focus sprints, and circadian clarity.
           </p>
           <div className="flex items-center justify-center gap-3 pt-2">
             <Link
@@ -1758,21 +1790,22 @@ export const HomePage: React.FC = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           <div className="space-y-3 col-span-2 md:col-span-1">
             <BrandLogo size="sm" variant="square" animated={false} />
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
-              The unified personal discipline operating system for high achievers and study squads.
+            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+              The unified personal discipline operating system for focused builders, students, and lifelong learners.
             </p>
           </div>
           <div className="space-y-2">
-            <div className="font-bold text-foreground uppercase tracking-wider text-[11px]">Product</div>
+            <div className="font-bold text-foreground uppercase tracking-wider text-xs">Product</div>
             <div className="space-y-1.5 flex flex-col">
               <button onClick={() => document.getElementById("showcase")?.scrollIntoView({ behavior: "smooth" })} className="text-left hover:text-foreground">Showcase</button>
               <button onClick={() => document.getElementById("features")?.scrollIntoView({ behavior: "smooth" })} className="text-left hover:text-foreground">Capabilities</button>
               <button onClick={() => document.getElementById("simulator")?.scrollIntoView({ behavior: "smooth" })} className="text-left hover:text-foreground">Live Demo</button>
+              <button onClick={() => document.getElementById("manifesto")?.scrollIntoView({ behavior: "smooth" })} className="text-left hover:text-foreground">Manifesto</button>
               <Link to="/pricing" className="hover:text-foreground">Pricing & Plans</Link>
             </div>
           </div>
           <div className="space-y-2">
-            <div className="font-bold text-foreground uppercase tracking-wider text-[11px]">Ecosystem</div>
+            <div className="font-bold text-foreground uppercase tracking-wider text-xs">Ecosystem</div>
             <div className="space-y-1.5 flex flex-col">
               {/* <Link to="/marketplace" className="hover:text-foreground">Mentor Marketplace</Link> */}
               <Link to="/roadmap" className="hover:text-foreground">Roadmap</Link>
@@ -1780,11 +1813,11 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
           <div className="space-y-2">
-            <div className="font-bold text-foreground uppercase tracking-wider text-[11px]">Legal & Security</div>
+            <div className="font-bold text-foreground uppercase tracking-wider text-xs">Legal & Security</div>
             <div className="space-y-1.5 flex flex-col">
               <Link to="/privacy" className="hover:text-foreground">Privacy Policy</Link>
               <Link to="/terms" className="hover:text-foreground">Terms of Service</Link>
-              <span className="text-[10px] text-emerald-400 flex items-center gap-1">
+              <span className="text-xs text-emerald-400 flex items-center gap-1 font-mono">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                 All Systems Operational
               </span>
@@ -1792,7 +1825,7 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
 
-        <div className="border-t border-border/30 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px]">
+        <div className="border-t border-border/30 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm">
           <span>© 2026 Personal Performance System (PPS). All Rights Reserved.</span>
           <div className="flex items-center gap-4">
             <span>Built for High Achievers</span>

@@ -43,7 +43,7 @@ export const AmbientAudioPlayer: React.FC<AmbientAudioPlayerProps> = ({
                   : "bg-surface border border-border/60 text-muted-foreground hover:text-foreground hover:bg-surface/80"
               }`}
             >
-              <span>{item.icon}</span>
+              <span>{React.createElement(item.icon, { className: "w-3.5 h-3.5" })}</span>
               <span className="text-[11px]">{item.label}</span>
             </button>
           );

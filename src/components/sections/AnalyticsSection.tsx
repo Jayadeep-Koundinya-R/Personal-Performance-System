@@ -38,8 +38,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import jsPDF from "jspdf";
-import "jspdf-autotable";
+import { exportExecutivePerformancePDF } from "@/lib/pdfExport";
+import { HabitsSkeletonGrid, HabitsErrorRetryCard } from "@/components/dashboard/HabitsLoadingErrorState";
+import EmptyState from "@/components/EmptyState";
 import { getMicroCompletionsMap } from "@/lib/dashboard/microHabits";
 import {
   calculateWeeklyFocusCurveData,
@@ -48,22 +49,30 @@ import {
   calculateHeatmapCellState,
   WeeklyFocusDay,
 } from "@/lib/dashboard/analytics";
+import { formatLocalDate, getTodayStr as getLocalTodayStr } from "@/lib/dashboard/recommendations";
 
 type TimeRange = "7d" | "30d" | "90d" | "1y" | "custom";
 
-const AnalyticsSection = () => {
-  const { habits, calculateTotalXP, getMaxStreak, getTodayStr, calculateLevel } = useHabits();
+const AnalyticsSection = ({ onNavigate }: { onNavigate?: (section: string) => void } = {}) => {
+  const { habits, loading: habitsLoading, error: habitsError, retryFetchHabits, calculateTotalXP, getMaxStreak, getTodayStr, calculateLevel } = useHabits();
   const { isPro } = useSubscription();
   const insights = useSmartInsights(isPro);
   const coach = useAiCoachSummary(isPro);
   const todayStr = getTodayStr();
+  const [showMoreTelemetry, setShowMoreTelemetry] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("pps_analytics_show_more") === "true";
+    } catch {
+      return false;
+    }
+  });
 
   // Timeframe selector state
   const [timeRange, setTimeRange] = useState<TimeRange>("30d");
   const [customStartDate, setCustomStartDate] = useState<string>(() => {
     const d = new Date();
     d.setDate(d.getDate() - 30);
-    return d.toISOString().split("T")[0];
+    return formatLocalDate(d);
   });
   const [customEndDate, setCustomEndDate] = useState<string>(todayStr);
 
@@ -109,13 +118,13 @@ const AnalyticsSection = () => {
       const start = new Date(customStartDate);
       const end = new Date(customEndDate);
       for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-        datesList.push(d.toISOString().split("T")[0]);
+        datesList.push(formatLocalDate(d));
       }
     } else {
       for (let i = rangeDaysCount - 1; i >= 0; i--) {
         const d = new Date(now);
         d.setDate(d.getDate() - i);
-        datesList.push(d.toISOString().split("T")[0]);
+        datesList.push(formatLocalDate(d));
       }
     }
 
@@ -149,7 +158,7 @@ const AnalyticsSection = () => {
     for (let i = 180; i >= 0; i--) {
       const d = new Date(now);
       d.setDate(d.getDate() - i);
-      historicalDates.push(d.toISOString().split("T")[0]);
+      historicalDates.push(formatLocalDate(d));
     }
 
     return calculateExecutiveRecords(habits, historicalDates, getMinutesForDate);
@@ -210,9 +219,18 @@ const AnalyticsSection = () => {
     rangeStats.datesList.forEach((ds) => {
       try {
         const loggedMood = localStorage.getItem(`pps_today_mood_${ds}`);
-        if (loggedMood && moodMap[loggedMood]) {
-          moodMap[loggedMood].days++;
-          moodMap[loggedMood].completions += rangeStats.dailyCounts[ds] || 0;
+        if (!loggedMood) return;
+        const bucket =
+          loggedMood === "high"
+            ? "high"
+            : loggedMood === "good" || loggedMood === "flow" || loggedMood === "steady"
+              ? "good"
+              : loggedMood === "low"
+                ? "low"
+                : null;
+        if (bucket && moodMap[bucket]) {
+          moodMap[bucket].days++;
+          moodMap[bucket].completions += rangeStats.dailyCounts[ds] || 0;
           loggedMoodDaysCount++;
         }
       } catch {}
@@ -241,27 +259,9 @@ const AnalyticsSection = () => {
     return { daysNeeded, dailyXPEstimate: Math.round(dailyXPEstimate) };
   }, [rangeStats.dailyAvg, levelProgressXP]);
 
-  // 6. PDF Export Handler (reusing jsPDF + autotable)
+  // 6. PDF Export Handler
   const handleExportPDF = () => {
     try {
-      const doc = new jsPDF();
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(20);
-      doc.text("PERSONAL PERFORMANCE SYSTEM", 14, 20);
-      doc.setFontSize(12);
-      doc.setTextColor(100);
-      doc.text(`Executive Performance & Analytics Report (${timeRange.toUpperCase()})`, 14, 28);
-
-      // Stats Summary
-      doc.setFontSize(10);
-      doc.setTextColor(0);
-      doc.text(`Date Generated: ${new Date().toLocaleDateString()}`, 14, 38);
-      doc.text(`Total Habit Completions: ${rangeStats.totalCompleted}`, 14, 44);
-      doc.text(`Overall Consistency Rate: ${rangeStats.completionRate}%`, 14, 50);
-      doc.text(`Best Streak: ${records.bestStreak} Days | Best 7-Day Week: ${records.bestWeekCompletions} Habits`, 14, 56);
-      doc.text(`Total Deep Focus Logged: ${records.totalFocusHours} Hours (${records.totalFocusMinutes} minutes)`, 14, 62);
-
-      // Table of Habits
       const tableData = habitRankings.map((item, idx) => [
         `#${idx + 1}`,
         item.habit.name,
@@ -271,15 +271,21 @@ const AnalyticsSection = () => {
         item.status.toUpperCase(),
       ]);
 
-      (doc as any).autoTable({
-        startY: 70,
-        head: [["Rank", "Habit Name", "Category", "Completions", "Rate %", "Status"]],
-        body: tableData,
-        theme: "grid",
-        headStyles: { fillColor: [79, 70, 229] },
+      exportExecutivePerformancePDF({
+        subtitle: `Executive Performance & Analytics Report (${timeRange.toUpperCase()})`,
+        summaryLines: [
+          `Date Generated: ${new Date().toLocaleDateString()}`,
+          `Total Habit Completions: ${rangeStats.totalCompleted}`,
+          `Overall Consistency Rate: ${rangeStats.completionRate}%`,
+          `Best Streak: ${records.bestStreak} Days | Best 7-Day Week: ${records.bestWeekCompletions} Habits`,
+          `Total Deep Focus Logged: ${records.totalFocusHours} Hours (${records.totalFocusMinutes} minutes)`,
+        ],
+        headers: ["Rank", "Habit Name", "Category", "Completions", "Rate %", "Status"],
+        rows: tableData,
+        headFillColor: [79, 70, 229],
+        filename: `PPS_Executive_Analytics_${timeRange}_${todayStr}.pdf`,
+        autoTableStartY: 70,
       });
-
-      doc.save(`PPS_Executive_Analytics_${timeRange}_${todayStr}.pdf`);
       toast.success("Executive PDF Report generated & downloaded!");
     } catch (e) {
       console.error("PDF generation error:", e);
@@ -388,6 +394,23 @@ const AnalyticsSection = () => {
         )}
       </AnimatePresence>
 
+      {/* ── EMPTY STATE (Single CTA when no habits exist) ── */}
+      {habitsLoading && habits.length === 0 ? (
+        <HabitsSkeletonGrid count={3} />
+      ) : habitsError && habits.length === 0 ? (
+        <HabitsErrorRetryCard error={habitsError} onRetry={retryFetchHabits} />
+      ) : habits.length === 0 ? (
+        <div className="bg-card border border-border/80 rounded-3xl p-6 shadow-sm">
+          <EmptyState
+            icon={<BarChart2 className="w-8 h-8" />}
+            title="No Analytics Data Yet"
+            description="Create and complete your first habit to unlock your weekly focus curve, consistency heatmap, and streak trends."
+            actionLabel="Create First Habit"
+            onAction={() => onNavigate?.("habits")}
+          />
+        </div>
+      ) : (
+        <>
       {/* ── 1. EXECUTIVE RECORDS VAULT ── */}
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs font-mono font-bold text-muted-foreground px-1">
@@ -483,6 +506,31 @@ const AnalyticsSection = () => {
         </div>
       </div>
 
+      {/* Progressive Disclosure Accordion for Secondary Curves & Heatmaps */}
+      <div className="pt-2">
+        <button
+          type="button"
+          onClick={() => {
+            const next = !showMoreTelemetry;
+            setShowMoreTelemetry(next);
+            try {
+              localStorage.setItem("pps_analytics_show_more", String(next));
+            } catch {}
+          }}
+          aria-expanded={showMoreTelemetry}
+          className="w-full py-3 px-4 rounded-2xl bg-card/85 border border-border/80 hover:border-primary/40 text-xs font-mono font-bold text-muted-foreground hover:text-foreground flex items-center justify-between transition-all cursor-pointer shadow-xs"
+        >
+          <span>
+            {showMoreTelemetry
+              ? "Show less charts & rankings"
+              : "Show more (Focus-minutes curve, 6-month heatmap, power rankings)"}
+          </span>
+          <span className="text-primary">{showMoreTelemetry ? "▲" : "▼"}</span>
+        </button>
+      </div>
+
+      {showMoreTelemetry && (
+        <div className="space-y-6">
       {/* ── 2. INTERACTIVE WEEKLY FOCUS-MINUTES CURVE ── */}
       <div className="bg-card border border-border/80 p-5 rounded-3xl shadow-xl space-y-4">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-border/40 pb-3">
@@ -523,8 +571,8 @@ const AnalyticsSection = () => {
             <div className="absolute top-0 right-4 bg-surface border border-primary/40 px-3 py-1.5 rounded-xl shadow-lg text-xs font-mono z-10 flex items-center gap-2 pointer-events-none">
               <span className="font-bold text-foreground">{activeCurveDay.dayLabel} ({activeCurveDay.dateStr}):</span>
               <span className="font-black text-primary">{activeCurveDay.focusMinutes}m</span>
-              <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${activeCurveDay.meetsTarget ? "bg-pps-green/20 text-pps-green" : "bg-muted text-muted-foreground"}`}>
-                {activeCurveDay.meetsTarget ? "✓ Met Target" : `${Math.round((activeCurveDay.focusMinutes / weeklyCurve.targetMinutes) * 100)}% of goal`}
+              <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold inline-flex items-center gap-1 ${activeCurveDay.meetsTarget ? "bg-pps-green/20 text-pps-green" : "bg-muted text-muted-foreground"}`}>
+                {activeCurveDay.meetsTarget ? <><CheckCircle2 className="w-3 h-3" /><span>Met Target</span></> : `${Math.round((activeCurveDay.focusMinutes / weeklyCurve.targetMinutes) * 100)}% of goal`}
               </span>
             </div>
           )}
@@ -779,6 +827,10 @@ const AnalyticsSection = () => {
           )}
         </div>
       </div>
+        </div>
+      )}
+        </>
+      )}
     </div>
   );
 };
@@ -939,7 +991,7 @@ function EnhancedHeatmapGrid({ habits }: { habits: ReturnType<typeof useHabits>[
     const DAYS = 182;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const todayStr = today.toISOString().split("T")[0];
+    const todayStr = getLocalTodayStr();
     const habitTotal = habits.length || 1;
 
     // Full completions map
@@ -986,7 +1038,7 @@ function EnhancedHeatmapGrid({ habits }: { habits: ReturnType<typeof useHabits>[
         if (d > today) {
           week.push({ ds: "", fullCount: 0, microCount: 0, state: "empty", isToday: false, visible: false, month: -1 });
         } else {
-          const ds = d.toISOString().split("T")[0];
+          const ds = formatLocalDate(d);
           const fullCount = countMap[ds] || 0;
           const microCount = microDateCountMap[ds] || 0;
           const state = calculateHeatmapCellState(fullCount, microCount, habitTotal);

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { getTodayStr } from "@/lib/dashboard/recommendations";
 import { toast } from "sonner";
 
 export interface UserSettings {
@@ -37,12 +38,12 @@ const ONBOARD_LOCAL_KEY = (email: string | null) => `pps_onboarded_${email || "g
 export function UserSettingsProvider({
   children,
   userId,
-  userEmail,
+  userEmail = null,
   isGuest,
 }: {
   children: ReactNode;
   userId?: string;
-  userEmail: string | null;
+  userEmail?: string | null;
   isGuest?: boolean;
 }) {
   const [settings, setSettings] = useState<UserSettings | null>(null);
@@ -174,7 +175,7 @@ export function UserSettingsProvider({
   }, [userEmail, updateSettings]);
 
   const markRitualDone = useCallback(async () => {
-    const today = new Date().toISOString().split("T")[0];
+    const today = getTodayStr();
     await updateSettings({ ritualLastDone: today });
   }, [updateSettings]);
 

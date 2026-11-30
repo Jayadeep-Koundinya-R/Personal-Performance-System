@@ -19,7 +19,7 @@
  */
 
 /*
-  🔐 Masterwork Split-Screen Auth & Workspace Login Studio
+  Masterwork Split-Screen Auth & Workspace Login Studio
   
   Features:
   - Dynamic 3D Ambient Background Layer (Theme-adaptive: Light Aurora & Dark Cosmic)
@@ -56,12 +56,12 @@ import {
   Bot,
   Clock,
   Flame,
-  User,
+  Star,
   Sun,
   Moon,
   AlertCircle,
   CheckCircle,
-  Rocket
+  Target
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -89,9 +89,9 @@ function isValidEmail(email: string): boolean {
 
 /* ── Powerhouse Modules Showcase ─────────────────────── */
 const BRAND_FEATURES = [
-  { icon: Video, title: "WebRTC Focus Rooms", desc: "Drop-in video/audio co-working with synced Pomodoros and shared whiteboard", badge: "Live" },
-  { icon: Bot, title: "Dual-Engine AI Coach", desc: "Gemini 2.0 Pro cloud & 100% private local Ollama LLM execution", badge: "AI" },
-  { icon: Clock, title: "Circadian Alarms", desc: "Align habits with biological peak energy windows & 432Hz soundscapes", badge: "Smart" },
+  { icon: Target, title: "Focus Studio & Pomodoro", desc: "Distraction-free 25m/45m sprints with floating timer & 432Hz acoustics", badge: "Core" },
+  { icon: Bot, title: "Local-First AI Coach", desc: "Private rule-based coaching audits & optional local Ollama execution", badge: "Private" },
+  { icon: Clock, title: "Circadian Alarms", desc: "Align habits with biological peak energy windows & smart scheduling", badge: "Smart" },
   { icon: Flame, title: "Auto-Streak Shields", desc: "Unbroken consistency chains with automated freeze credit protection", badge: "Shield" },
 ];
 
@@ -125,6 +125,7 @@ const LoginPage = () => {
   const [showSigninPw, setShowSigninPw] = useState(false);
   const [showSignupPw, setShowSignupPw] = useState(false);
   const [showSignupConfirm, setShowSignupConfirm] = useState(false);
+  const [showCustomGuestName, setShowCustomGuestName] = useState(false);
 
   useEffect(() => {
     const t = searchParams.get("tab");
@@ -286,7 +287,7 @@ const LoginPage = () => {
   const labelCls = "text-[11px] font-extrabold uppercase font-mono tracking-wider text-muted-foreground";
 
   return (
-    <div className="min-h-screen flex flex-col bg-background relative selection:bg-primary selection:text-white transition-colors duration-500 overflow-x-hidden" onKeyDown={handleKeyDown}>
+    <div className="min-h-screen flex flex-col bg-background relative selection:bg-primary selection:text-white transition-colors duration-500 overflow-x-hidden">
       {/* 🌌 Dynamic 3D Ambient Background Layer */}
       <ThreeDBackground />
 
@@ -313,6 +314,7 @@ const LoginPage = () => {
             onClick={toggleTheme}
             className="bg-surface border border-border/80 rounded-2xl px-3 py-1.5 text-xs font-bold cursor-pointer hover:bg-primary/10 transition-colors flex items-center gap-1.5 text-foreground shadow-xs h-auto"
             title="Toggle theme"
+            aria-label={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
           >
             {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             <span className="text-[11px] hidden sm:inline">{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
@@ -350,7 +352,7 @@ const LoginPage = () => {
             </h1>
 
             <p className="text-muted-foreground text-xs font-medium leading-relaxed">
-              The all-in-one gamified OS combining circadian alarms, live WebRTC focus study rooms, Gemini 2.0 AI performance coaching, and cohort classroom marketplaces.
+              The single-player performance OS combining circadian alarms, Pomodoro focus studio, 432Hz soundscapes, and habit streak protection.
             </p>
 
             {/* Feature Cards Grid */}
@@ -386,12 +388,15 @@ const LoginPage = () => {
               <div className="h-7 w-px bg-border/80" />
               <div>
                 <div className="text-lg font-black font-mono text-pps-green">99.9%</div>
-                <div className="text-[10.5px] font-extrabold text-muted-foreground">WebRTC Uptime</div>
+                <div className="text-[10.5px] font-extrabold text-muted-foreground">Offline Sync Ready</div>
               </div>
               <div className="h-7 w-px bg-border/80" />
               <div>
-                <div className="text-lg font-black font-mono text-pps-yellow">4.9★</div>
-                <div className="text-[10.5px] font-extrabold text-muted-foreground">User Rating</div>
+                <div className="text-lg font-black font-mono text-pps-yellow flex items-center justify-center gap-1">
+                  <span>4.9</span>
+                  <Star className="w-4 h-4 fill-current" />
+                </div>
+                <div className="text-[10.5px] font-extrabold text-muted-foreground">Beta Rating</div>
               </div>
             </div>
           </motion.div>
@@ -431,7 +436,7 @@ const LoginPage = () => {
                     ? "Join thousands building high-performance atomic habits"
                     : tab === "demo"
                     ? "Zero registration & no credit card required"
-                    : "Sign in to access your habits, focus rooms, and streaks"}
+                    : "Sign in to access your habits, focus studio, and streaks"}
                 </p>
               </div>
 
@@ -497,13 +502,15 @@ const LoginPage = () => {
                 <motion.div
                   initial={{ opacity: 0, y: -8 }}
                   animate={{ opacity: 1, y: 0 }}
+                  role={message.type === "error" ? "alert" : "status"}
+                  aria-live="polite"
                   className={`text-xs p-3.5 rounded-2xl border font-bold flex items-start gap-2.5 shadow-xs ${
                     message.type === "error"
                       ? "bg-destructive/15 text-destructive border-destructive/30"
                       : "bg-pps-green/15 text-pps-green border-pps-green/30"
                   }`}
                 >
-                  <span className="text-sm flex-shrink-0 mt-0.5">{message.type === "error" ? <AlertCircle className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}</span>
+                  <span className="text-sm flex-shrink-0 mt-0.5" aria-hidden="true">{message.type === "error" ? <AlertCircle className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}</span>
                   <span className="leading-relaxed">{message.text}</span>
                 </motion.div>
               )}
@@ -520,8 +527,9 @@ const LoginPage = () => {
                     className="space-y-4"
                   >
                     <div className="space-y-1">
-                      <label className={labelCls}>Email Address</label>
+                      <label htmlFor="signin-email" className={labelCls}>Email Address</label>
                       <input
+                        id="signin-email"
                         type="email"
                         placeholder="you@email.com"
                         value={signinEmail}
@@ -531,16 +539,17 @@ const LoginPage = () => {
                         required
                         autoComplete="email"
                         aria-invalid={signinEmailTouched && !isValidEmail(signinEmail)}
+                        aria-describedby={signinEmailTouched && signinEmail && !isValidEmail(signinEmail) ? "signin-email-error" : undefined}
                         className={inputCls}
                       />
                       {signinEmailTouched && signinEmail && !isValidEmail(signinEmail) && (
-                        <span className="text-[10px] text-destructive font-bold mt-1 block">Please enter a valid email address.</span>
+                        <span id="signin-email-error" role="alert" className="text-[10px] text-destructive font-bold mt-1 block">Please enter a valid email address.</span>
                       )}
                     </div>
 
                     <div className="space-y-1">
                       <div className="flex justify-between items-center">
-                        <label className={labelCls}>Password</label>
+                        <label htmlFor="signin-password" className={labelCls}>Password</label>
                         <Button
                           type="button"
                           variant="link"
@@ -552,6 +561,7 @@ const LoginPage = () => {
                       </div>
                       <div className="relative">
                         <input
+                          id="signin-password"
                           type={showSigninPw ? "text" : "password"}
                           placeholder="••••••••"
                           value={signinPassword}
@@ -559,24 +569,27 @@ const LoginPage = () => {
                           onKeyDown={(e) => { if (e.key === "Enter") handleSignIn(); }}
                           required
                           autoComplete="current-password"
-                          aria-invalid={!signinPassword}
+                          aria-invalid={signinPassword.length > 0 && signinPassword.length < 6}
                           className={`${inputCls} pr-10`}
                         />
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon"
+                          aria-label={showSigninPw ? "Hide password" : "Show password"}
+                          aria-pressed={showSigninPw}
                           onClick={() => setShowSigninPw(!showSigninPw)}
                           className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer h-8 w-8"
                         >
-                          {showSigninPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          {showSigninPw ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                         </Button>
                       </div>
                     </div>
 
                     <div className="space-y-1">
-                      <label className={labelCls}>Remember Me For</label>
+                      <label htmlFor="remember-duration" className={labelCls}>Remember Me For</label>
                       <select
+                        id="remember-duration"
                         value={sessionDuration}
                         onChange={(e) => {
                           const val = parseInt(e.target.value);
@@ -624,8 +637,9 @@ const LoginPage = () => {
                     className="space-y-3.5"
                   >
                     <div className="space-y-1">
-                      <label className={labelCls}>Email Address</label>
+                      <label htmlFor="signup-email" className={labelCls}>Email Address</label>
                       <input
+                        id="signup-email"
                         type="email"
                         placeholder="you@email.com"
                         value={signupEmail}
@@ -635,17 +649,19 @@ const LoginPage = () => {
                         required
                         autoComplete="email"
                         aria-invalid={signupEmailTouched && !isValidEmail(signupEmail)}
+                        aria-describedby={signupEmailTouched && signupEmail && !isValidEmail(signupEmail) ? "signup-email-error" : undefined}
                         className={inputCls}
                       />
                       {signupEmailTouched && signupEmail && !isValidEmail(signupEmail) && (
-                        <span className="text-[10px] text-destructive font-bold mt-1 block">Please enter a valid email address.</span>
+                        <span id="signup-email-error" role="alert" className="text-[10px] text-destructive font-bold mt-1 block">Please enter a valid email address.</span>
                       )}
                     </div>
 
                     <div className="space-y-1">
-                      <label className={labelCls}>Password</label>
+                      <label htmlFor="signup-password" className={labelCls}>Password</label>
                       <div className="relative">
                         <input
+                          id="signup-password"
                           type={showSignupPw ? "text" : "password"}
                           placeholder="Min 8 chars, 1 uppercase, 1 number"
                           value={signupPassword}
@@ -653,16 +669,19 @@ const LoginPage = () => {
                           onKeyDown={(e) => { if (e.key === "Enter") handleSignUp(); }}
                           required
                           autoComplete="new-password"
+                          aria-invalid={Boolean(signupPassword) && pwStrength.score < 50}
                           className={`${inputCls} pr-10`}
                         />
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon"
+                          aria-label={showSignupPw ? "Hide password" : "Show password"}
+                          aria-pressed={showSignupPw}
                           onClick={() => setShowSignupPw(!showSignupPw)}
                           className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer h-8 w-8"
                         >
-                          {showSignupPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          {showSignupPw ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                         </Button>
                       </div>
                       {signupPassword && (
@@ -679,9 +698,10 @@ const LoginPage = () => {
                     </div>
 
                     <div className="space-y-1">
-                      <label className={labelCls}>Confirm Password</label>
+                      <label htmlFor="signup-confirm" className={labelCls}>Confirm Password</label>
                       <div className="relative">
                         <input
+                          id="signup-confirm"
                           type={showSignupConfirm ? "text" : "password"}
                           placeholder="Repeat password"
                           value={signupConfirm}
@@ -689,20 +709,24 @@ const LoginPage = () => {
                           onKeyDown={(e) => { if (e.key === "Enter") handleSignUp(); }}
                           required
                           autoComplete="new-password"
+                          aria-invalid={Boolean(signupConfirm) && signupPassword !== signupConfirm}
+                          aria-describedby={signupConfirm && signupPassword !== signupConfirm ? "signup-confirm-error" : undefined}
                           className={`${inputCls} pr-10`}
                         />
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon"
+                          aria-label={showSignupConfirm ? "Hide confirm password" : "Show confirm password"}
+                          aria-pressed={showSignupConfirm}
                           onClick={() => setShowSignupConfirm(!showSignupConfirm)}
                           className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer h-8 w-8"
                         >
-                          {showSignupConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          {showSignupConfirm ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                         </Button>
                       </div>
                       {signupConfirm && signupPassword !== signupConfirm && (
-                        <span className="text-[10px] text-destructive font-bold mt-1 block">Passwords do not match.</span>
+                        <span id="signup-confirm-error" role="alert" className="text-[10px] text-destructive font-bold mt-1 block">Passwords do not match.</span>
                       )}
                     </div>
 
@@ -736,97 +760,110 @@ const LoginPage = () => {
                       <div>
                         <div className="text-xs font-black text-pps-green">Zero-Friction {TRIAL_DURATION_DAYS}-Day Access</div>
                         <div className="text-[11px] text-muted-foreground font-medium mt-0.5">
-                          Instant access to habits, focus rooms, soundscapes, and dashboard tools.
+                          Instant access to sample habits, focus studio, soundscapes, and analytics.
                         </div>
                       </div>
                     </div>
 
-                    {/* Quick Demo Profiles — 1-Click Testing */}
-                    <div className="space-y-1.5">
-                      <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">Quick Start — Pick a Persona</div>
-                      <div className="grid grid-cols-3 gap-2">
-                        <button
-                          onClick={() => {
-                            localStorage.removeItem("pps_guest_created_at");
-                            localStorage.removeItem("pps_guest");
-                            localStorage.removeItem("pps_guest_onboarded");
-                            localStorage.removeItem("pps_onboarding_completed");
-                            try { document.cookie = "pps_gt=; max-age=0; path=/"; } catch {}
-                            setGuestName("Alex");
-                            loginAsGuest("Alex");
-                            toast.success(`Welcome to PPS, Alex! ${TRIAL_DURATION_DAYS}-Day Demo Active.`);
-                            navigate("/dashboard");
-                          }}
-                          className="p-2.5 rounded-xl bg-primary/10 border border-primary/30 text-center hover:bg-primary/20 hover:border-primary/50 transition-all cursor-pointer group"
-                        >
-                          <Flame className="w-4 h-4 text-primary mx-auto mb-1" />
-                          <div className="text-[10px] font-bold text-foreground">Alex</div>
-                          <div className="text-[10px] text-muted-foreground font-mono">Pro Student</div>
-                        </button>
-                        <button
-                          onClick={() => {
-                            localStorage.removeItem("pps_guest_created_at");
-                            localStorage.removeItem("pps_guest");
-                            localStorage.removeItem("pps_guest_onboarded");
-                            localStorage.removeItem("pps_onboarding_completed");
-                            try { document.cookie = "pps_gt=; max-age=0; path=/"; } catch {}
-                            setGuestName("Sarah");
-                            loginAsGuest("Sarah");
-                            toast.success(`Welcome to PPS, Sarah! ${TRIAL_DURATION_DAYS}-Day Demo Active.`);
-                            navigate("/dashboard");
-                          }}
-                          className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-center hover:bg-amber-500/20 hover:border-amber-500/50 transition-all cursor-pointer group"
-                        >
-                          <Users className="w-4 h-4 text-amber-500 mx-auto mb-1" />
-                          <div className="text-[10px] font-bold text-foreground">Sarah</div>
-                          <div className="text-[10px] text-muted-foreground font-mono">Mentor</div>
-                        </button>
-                        <button
-                          onClick={() => {
-                            localStorage.removeItem("pps_guest_created_at");
-                            localStorage.removeItem("pps_guest");
-                            localStorage.removeItem("pps_guest_onboarded");
-                            localStorage.removeItem("pps_onboarding_completed");
-                            try { document.cookie = "pps_gt=; max-age=0; path=/"; } catch {}
-                            setGuestName("Explorer");
-                            loginAsGuest("Explorer");
-                            toast.success(`Welcome to PPS, Explorer! ${TRIAL_DURATION_DAYS}-Day Demo Active.`);
-                            navigate("/dashboard");
-                          }}
-                          className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-center hover:bg-emerald-500/20 hover:border-emerald-500/50 transition-all cursor-pointer group"
-                        >
-                          <Compass className="w-4 h-4 text-emerald-500 mx-auto mb-1" />
-                          <div className="text-[10px] font-bold text-foreground">Explorer</div>
-                          <div className="text-[10px] text-muted-foreground font-mono">Free Tier</div>
-                        </button>
+                    {/* Quick Demo Profiles — Aligned 3-Column Persona Hierarchy */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+                        <span>Quick Start — Pick a Persona</span>
+                        <span className="text-[9.5px] font-normal normal-case">1-click instant launch</span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2.5">
+                        {[
+                          {
+                            id: "Alex",
+                            role: "Deep Focus",
+                            icon: Flame,
+                            cls: "bg-primary/10 border-primary/35 hover:bg-primary/20 hover:border-primary/60 text-primary",
+                          },
+                          {
+                            id: "Sarah",
+                            role: "Daily Planner",
+                            icon: Shield,
+                            cls: "bg-amber-500/10 border-amber-500/35 hover:bg-amber-500/20 hover:border-amber-500/60 text-amber-500",
+                          },
+                          {
+                            id: "Explorer",
+                            role: "Starter Stack",
+                            icon: Compass,
+                            cls: "bg-emerald-500/10 border-emerald-500/35 hover:bg-emerald-500/20 hover:border-emerald-500/60 text-emerald-500",
+                          },
+                        ].map((persona) => {
+                          const Icon = persona.icon;
+                          return (
+                            <button
+                              key={persona.id}
+                              type="button"
+                              onClick={() => {
+                                localStorage.removeItem("pps_guest_created_at");
+                                localStorage.removeItem("pps_guest");
+                                localStorage.removeItem("pps_guest_onboarded");
+                                localStorage.removeItem("pps_onboarding_completed");
+                                localStorage.removeItem("habits_guest");
+                                localStorage.removeItem("pps_tooltip_tour_done");
+                                localStorage.setItem("pps_demo_persona", persona.id);
+                                try { document.cookie = "pps_gt=; max-age=0; path=/"; } catch {}
+                                setGuestName(persona.id);
+                                loginAsGuest(persona.id);
+                                toast.success(`Welcome to PPS, ${persona.id}! ${TRIAL_DURATION_DAYS}-Day Demo Active.`);
+                                navigate("/dashboard");
+                              }}
+                              className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-1 min-h-[84px] shadow-2xs ${persona.cls}`}
+                            >
+                              <Icon className="w-4 h-4 mb-0.5" />
+                              <div className="text-xs font-black text-foreground leading-tight">{persona.id}</div>
+                              <div className="text-[10px] text-muted-foreground font-mono leading-tight">{persona.role}</div>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
 
-                    <div className="space-y-1">
-                      <label className={labelCls}>Or Enter Your Own Name</label>
-                      <input
-                        type="text"
-                        placeholder="Enter your name (e.g. Alex)"
-                        value={guestName}
-                        onChange={(e) => {
-                          setGuestName(e.target.value);
-                          if (message?.type === "error") setMessage(null);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && guestName.trim() && !submitting) handleGuestSubmit();
-                        }}
-                        className={inputCls}
-                        autoFocus
-                      />
-                    </div>
+                    {/* Custom Name Entry (Aligned Label + Field + CTA Grid) */}
+                    <div className="pt-2 border-t border-border/40">
+                      <button
+                        type="button"
+                        onClick={() => setShowCustomGuestName((v) => !v)}
+                        aria-expanded={showCustomGuestName}
+                        className="w-full text-center text-xs font-bold text-muted-foreground hover:text-foreground py-1.5 cursor-pointer flex items-center justify-center gap-1"
+                      >
+                        <span>{showCustomGuestName ? "Hide custom name" : "Use your own name"}</span>
+                      </button>
 
-                    <Button
-                      onClick={handleGuestSubmit}
-                      disabled={!guestName.trim() || submitting}
-                      className="w-full bg-pps-green text-white font-black py-3 rounded-2xl hover:opacity-90 transition-all cursor-pointer shadow-md text-xs disabled:opacity-50 h-auto"
-                    >
-                      Enter {TRIAL_DURATION_DAYS}-Day Demo Dashboard →
-                    </Button>
+                      {showCustomGuestName && (
+                        <div className="space-y-3 pt-2.5">
+                          <div className="grid grid-cols-1 gap-1.5 text-left">
+                            <label htmlFor="guest-display-name" className={labelCls}>Your Display Name</label>
+                            <input
+                              id="guest-display-name"
+                              type="text"
+                              placeholder="Enter your name (e.g. Alex)"
+                              value={guestName}
+                              onChange={(e) => {
+                                setGuestName(e.target.value);
+                                if (message?.type === "error") setMessage(null);
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" && guestName.trim() && !submitting) handleGuestSubmit();
+                              }}
+                              className={inputCls}
+                              autoFocus
+                            />
+                          </div>
+
+                          <Button
+                            onClick={handleGuestSubmit}
+                            disabled={!guestName.trim() || submitting}
+                            className="w-full bg-pps-green text-white font-black py-3 rounded-2xl hover:opacity-90 transition-all cursor-pointer shadow-md text-xs disabled:opacity-50 h-auto"
+                          >
+                            Enter {TRIAL_DURATION_DAYS}-Day Demo Dashboard →
+                          </Button>
+                        </div>
+                      )}
+                    </div>
                   </motion.div>
                 )}
 
@@ -841,8 +878,9 @@ const LoginPage = () => {
                     className="space-y-4"
                   >
                     <div className="space-y-1">
-                      <label className={labelCls}>Account Email Address</label>
+                      <label htmlFor="forgot-email" className={labelCls}>Account Email Address</label>
                       <input
+                        id="forgot-email"
                         type="email"
                         placeholder="you@email.com"
                         value={forgotEmail}

@@ -30,14 +30,14 @@ describe("v0.7 Surface Clean-Up Verification Suite", () => {
     vi.clearAllMocks();
   });
 
-  it("Task 0.7.3: Guest trial duration is strictly capped at 5 days", () => {
+  it("Task 0.7.3: Guest trial duration is strictly capped at 7 days", () => {
     const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
 
     act(() => {
       result.current.loginAsGuest("Explorer", true);
     });
 
-    expect(result.current.guestDaysRemaining).toBe(5);
+    expect(result.current.guestDaysRemaining).toBe(7);
     expect(result.current.isGuestTrialExpired).toBe(false);
 
     // Verify localStorage key holds timestamp

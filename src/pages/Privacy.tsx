@@ -99,19 +99,20 @@ export default function PrivacyPage() {
             <div className="space-y-2 text-xs sm:text-sm text-muted-foreground leading-relaxed">
               <p><strong>A. Account & Contact Data:</strong> When registering, we collect your email address, display name, username, and authentication metadata.</p>
               <p><strong>B. Application & Performance Data:</strong> Your habit names, completion timestamps, streaks, category tags, daily reflections, energy levels, reminder schedules, and gamification points (XP/Level).</p>
-              <p><strong>C. Billing & Payment Data:</strong> All payments are processed directly via Stripe. We do not store full credit card numbers, CVVs, or bank details on our servers. We receive payment confirmation tokens and subscription status from Stripe.</p>
-              <p><strong>D. Guest Mode Data:</strong> Operating in Guest mode stores all habits and entries purely within your local web browser's storage (localStorage/sessionStorage). No local Guest data is transmitted to our cloud backend until you voluntarily register or sign in.</p>
+              <p><strong>C. Billing & Payment Data:</strong> Stripe checkout infrastructure is dormant during the V1 single-player beta; any optional paid plan activation handled via support does not require us to store full credit card numbers, CVVs, or bank details on our servers.</p>
+              <p><strong>D. Guest Mode & Local Storage:</strong> Operating in Demo/Guest mode stores habits and entries within your local web browser's storage (localStorage/sessionStorage). No local Guest data is transmitted to our cloud backend until you register or sign in.</p>
+              <p><strong>E. Crash & Error Diagnostics:</strong> When configured in production builds, Sentry may receive runtime error reports (stack traces, route URL, browser version) with default PII collection disabled to help us diagnose crashes.</p>
             </div>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-bold text-foreground">2. How We Use Your Information</h2>
             <ul className="list-disc pl-5 text-xs sm:text-sm text-muted-foreground space-y-1 leading-relaxed">
-              <li>To provide, maintain, and personalize habit tracking, focus tools, and performance analytics.</li>
-              <li>To sync your habits and reflections across your devices via Supabase cloud database.</li>
-              <li>To facilitate social features (leaderboards, co-op quests, accountability circles) when enabled.</li>
-              <li>To process paid subscriptions, issue receipts, and manage account privileges.</li>
-              <li>To send critical system alerts, product updates, or transactional emails.</li>
+              <li>To provide and maintain habit tracking, focus studio timers, reflections, reminders, and performance analytics.</li>
+              <li>To sync your habits and reflections across devices via Supabase cloud database.</li>
+              <li>To run local rule-based performance insights (or optional user-initiated cloud Gemini AI coaching when enabled post-beta).</li>
+              <li>To monitor client-side application stability and fix unexpected runtime errors.</li>
+              <li>To send critical system alerts, password resets, or transactional emails.</li>
             </ul>
           </section>
 
@@ -136,7 +137,9 @@ export default function PrivacyPage() {
             </p>
             <ul className="list-disc pl-5 text-xs sm:text-sm text-muted-foreground space-y-1 leading-relaxed">
               <li><strong>Supabase:</strong> Authentication & Cloud Database Hosting</li>
-              <li><strong>Stripe:</strong> Secure Payment Processing & Subscription Billing</li>
+              <li><strong>Vercel:</strong> Static Web Application Hosting & Edge Delivery</li>
+              <li><strong>Sentry:</strong> Client-Side Error Diagnostics (runtime crash traces only)</li>
+              <li><strong>Google Gemini / Stripe (Optional / Post-Beta):</strong> Cloud AI coaching and payment processing when explicitly enabled in future releases or support-assisted billing</li>
             </ul>
           </section>
 

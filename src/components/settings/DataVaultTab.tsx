@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Habit } from "@/hooks/use-habits";
 import { ReflectionEntry } from "@/hooks/use-reflections";
-import { exportToCSV, exportToJSON, parseAndValidateBackup } from "@/lib/dataExport";
+import { exportToCSV, exportToJSON, prepareFullExport, parseAndValidateBackup } from "@/lib/dataExport";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
@@ -24,15 +24,16 @@ export const DataVaultTab: React.FC<DataVaultTabProps> = ({
   onResetAllData,
   onRestoreHabit,
 }) => {
+  const { user } = useAuth();
   const [exportFormat, setExportFormat] = useState<"csv" | "json">("json");
 
   const exportData = () => {
     if (exportFormat === "csv") {
       exportToCSV(habits);
-      toast.success("CSV export downloaded! 📊");
+      toast.success("CSV export downloaded!");
     } else {
-      exportToJSON(habits, reflections);
-      toast.success("JSON backup downloaded! 💾");
+      exportToJSON(prepareFullExport(habits, reflections));
+      toast.success("JSON backup downloaded!");
     }
   };
 
@@ -46,24 +47,23 @@ export const DataVaultTab: React.FC<DataVaultTabProps> = ({
         const text = event.target?.result as string;
         const validation = parseAndValidateBackup(text);
 
-        if (!validation.valid) {
-          toast.error("Invalid backup file format.");
+        if (!validation.success || !validation.data) {
+          toast.error(validation.error || "Invalid backup file format.");
           return;
         }
 
-        const rawData = JSON.parse(text);
-        const importedHabits = rawData.habits || [];
+        const importedHabits = validation.data.habits || [];
 
         let count = 0;
-        for (const h of importedHabits) {
-          const exists = habits.some((existing) => existing.name.toLowerCase() === h.name.toLowerCase());
-          if (!exists) {
-            await onRestoreHabit(h.name, h.category || "General", h.frequency || "daily", h.priority || "medium");
+        for (const h of importedHabits as any[]) {
+          const exists = habits.some((existing) => existing.name.toLowerCase() === String(h.name || "").toLowerCase());
+          if (!exists && h.name) {
+            await onRestoreHabit(h.name, h.category || "General", h.period || h.frequency || "Daily", h.priority || "Medium");
             count++;
           }
         }
 
-        toast.success(`Successfully restored ${count} new habits from backup! 🎉`);
+        toast.success(`Successfully restored ${count} new habits from backup!`);
       } catch (err) {
         console.error("Failed to parse backup:", err);
         toast.error("Failed to parse the backup JSON file.");
@@ -207,7 +207,7 @@ export const DataVaultTab: React.FC<DataVaultTabProps> = ({
 
             <Button
               onClick={async () => {
-                const confirmation = window.prompt("⚠️ WARNING: This will permanently purge your user account, habits, reflections, and subscriptions from the cloud.\n\nType 'DELETE' to confirm permanent deletion:");
+                const confirmation = window.prompt("WARNING: This will permanently purge your user account, habits, reflections, and subscriptions from the cloud.\n\nType 'DELETE' to confirm permanent deletion:");
                 if (confirmation === "DELETE") {
                   try {
                     const { error } = await supabase.functions.invoke("delete-account");
@@ -216,10 +216,10 @@ export const DataVaultTab: React.FC<DataVaultTabProps> = ({
                     }
                     localStorage.clear();
                     toast.success("Account permanently purged.");
-                    window.location.href = "/#/login";
+                    window.location.hash = "#/login";
                   } catch (err) {
                     localStorage.clear();
-                    window.location.href = "/#/login";
+                    window.location.hash = "#/login";
                   }
                 }
               }}
@@ -241,7 +241,7 @@ export const DataVaultTab: React.FC<DataVaultTabProps> = ({
 
             <Button
               onClick={async () => {
-                if (window.confirm("⚠️ WARNING: Are you sure you want to delete all habits and data? This cannot be undone.")) {
+                if (window.confirm("WARNING: Are you sure you want to delete all habits and data? This cannot be undone.")) {
                   await onResetAllData();
                   toast.success("Workspace reset to initial clean state.");
                 }

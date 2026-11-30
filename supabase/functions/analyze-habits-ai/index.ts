@@ -4,15 +4,26 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { GoogleGenerativeAI } from "npm:@google/generative-ai";
 
 const ALLOWED_ORIGINS = [
+  "https://personal-performance-system-alpha.vercel.app",
+  "https://upalakshya.com",
+  "https://www.upalakshya.com",
   "https://jayadeep-koundinya-r.github.io",
   "http://localhost:5173",
+  "http://localhost:8080",
   "capacitor://localhost",
+  "https://localhost",
   "http://localhost",
 ];
 
+function isAllowedOrigin(origin: string): boolean {
+  if (!origin) return false;
+  if (ALLOWED_ORIGINS.includes(origin)) return true;
+  return /^https:\/\/[a-z0-9-]+(?:--[a-z0-9-]+)?\.vercel\.app$/i.test(origin);
+}
+
 function getCorsHeaders(req: Request) {
   const origin = req.headers.get("origin") || "";
-  const allowOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  const allowOrigin = isAllowedOrigin(origin) ? origin : ALLOWED_ORIGINS[0];
 
   return {
     "Access-Control-Allow-Origin": allowOrigin,
@@ -89,7 +100,7 @@ Deno.serve(async (req) => {
 
     // 2. Call Google Gemini
     const genAI = new GoogleGenerativeAI(geminiApiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
 
     const prompt = `You are a supportive and direct AI Performance Coach. Analyze this habit tracking history and suggest improvements.
 Here is the data:

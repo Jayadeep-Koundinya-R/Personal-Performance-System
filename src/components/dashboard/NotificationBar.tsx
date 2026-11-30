@@ -91,10 +91,10 @@ export const NotificationBar: React.FC<NotificationBarProps> = ({ onNavigate }) 
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -12 }}
-        className="w-full mb-4 relative z-30"
+        className="w-full mb-2.5 relative z-30"
       >
         <div
-          className={`w-full rounded-2xl border backdrop-blur-xl p-3 sm:p-3.5 shadow-lg transition-all duration-300 ${style.bg}`}
+          className={`w-full rounded-xl border backdrop-blur-xl px-3 py-2 sm:px-3.5 sm:py-2.5 shadow-md transition-all duration-300 ${style.bg}`}
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             {/* Left: Priority Badge & Title & Message */}

@@ -1,5 +1,5 @@
 /*
-  📝 Masterwork Daily Reflections & Journal Studio
+  Masterwork Daily Reflections & Journal Studio
   
   Features:
   - Guided Reflection Prompts (Morning Intention, Evening Review, Focus Post-Mortem)
@@ -15,31 +15,31 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useReflections } from "@/hooks/use-reflections";
 import { useSubscription } from "@/hooks/use-subscription";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Sparkles, Search, Tag, Smile, Frown, Meh, Flame, Zap, Trash2, Copy, Check } from "lucide-react";
+import { BookOpen, Sparkles, Search, Tag, Smile, Frown, Meh, Flame, Zap, Trash2, Copy, Check, Lightbulb, PenLine, History, Sprout, Moon, AlertTriangle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import EmptyState from "@/components/EmptyState";
 
 const MOODS = [
-  { key: "unstoppable", emoji: "🔥", label: "Unstoppable", color: "text-pps-orange" },
-  { key: "great", emoji: "😊", label: "Great", color: "text-pps-green" },
-  { key: "okay", emoji: "😐", label: "Okay", color: "text-primary" },
-  { key: "low", emoji: "😔", label: "Low Energy", color: "text-pps-orange" },
-  { key: "stress", emoji: "😤", label: "Stressed", color: "text-destructive" },
+  { key: "unstoppable", icon: Flame, label: "Unstoppable", color: "text-pps-orange" },
+  { key: "great", icon: Smile, label: "Great", color: "text-pps-green" },
+  { key: "okay", icon: Meh, label: "Okay", color: "text-primary" },
+  { key: "low", icon: Frown, label: "Low Energy", color: "text-pps-orange" },
+  { key: "stress", icon: AlertTriangle, label: "Stressed", color: "text-destructive" },
 ];
 
 const GUIDED_PROMPTS = [
   {
-    title: "Morning Intention 🌅",
-    text: "🌅 MORNING INTENTION:\n1. Top #1 Goal for Today: \n2. My Energy Anchor: \n3. Potential Blocker to Avoid: ",
+    title: "Morning Intention",
+    text: "MORNING INTENTION:\n1. Top #1 Goal for Today: \n2. My Energy Anchor: \n3. Potential Blocker to Avoid: ",
   },
   {
-    title: "Evening Review 🌙",
-    text: "🌙 EVENING REVIEW:\n1. Biggest Win Today: \n2. What Held Me Back: \n3. One Thing to Improve Tomorrow: ",
+    title: "Evening Review",
+    text: "EVENING REVIEW:\n1. Biggest Win Today: \n2. What Held Me Back: \n3. One Thing to Improve Tomorrow: ",
   },
   {
-    title: "Deep Focus Post-Mortem ⚡",
-    text: "⚡ FOCUS POST-MORTEM:\n1. Total Focus Time Completed: \n2. Distractions Overcome: \n3. Mindset Rating (1-10): ",
+    title: "Deep Focus Post-Mortem",
+    text: "FOCUS POST-MORTEM:\n1. Total Focus Time Completed: \n2. Distractions Overcome: \n3. Mindset Rating (1-10): ",
   },
 ];
 
@@ -127,7 +127,8 @@ const ReflectionSection = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground flex items-center gap-2.5">
-            <span>📝 Daily Reflections & Journal</span>
+            <BookOpen className="w-6 h-6 text-primary shrink-0" />
+            <span>Daily Reflections & Journal</span>
             <span className="text-[11px] font-mono bg-primary/15 text-primary border border-primary/30 px-2.5 py-0.5 rounded-full font-bold uppercase">
               Mindset & Growth
             </span>
@@ -137,8 +138,9 @@ const ReflectionSection = () => {
           </p>
         </div>
 
-        <div className="text-xs font-mono font-extrabold bg-card border border-border/80 px-3.5 py-1.5 rounded-2xl shadow-xs text-foreground">
-          📖 {entries.length} Entries Logged
+        <div className="text-xs font-mono font-extrabold bg-card border border-border/80 px-3.5 py-1.5 rounded-2xl shadow-xs text-foreground inline-flex items-center gap-1.5">
+          <BookOpen className="w-3.5 h-3.5 text-primary" />
+          <span>{entries.length} Entries Logged</span>
         </div>
       </div>
 
@@ -146,7 +148,8 @@ const ReflectionSection = () => {
       <div className="bg-card border border-border p-4 rounded-3xl shadow-xl space-y-3">
         <div className="flex items-center justify-between border-b border-border/40 pb-2">
           <h3 className="text-xs font-extrabold uppercase font-mono tracking-wider text-foreground flex items-center gap-2">
-            <span>💡 1-Click Guided Prompts</span>
+            <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
+            <span>1-Click Guided Prompts</span>
           </h3>
           <span className="text-[11px] font-mono font-bold text-secondary">Click to Insert</span>
         </div>
@@ -171,7 +174,8 @@ const ReflectionSection = () => {
       <div className="bg-card border border-primary/30 p-5 sm:p-6 rounded-3xl shadow-xl space-y-4 relative overflow-hidden">
         <div className="flex items-center justify-between border-b border-border/40 pb-3">
           <h3 className="text-sm font-extrabold uppercase font-mono tracking-wider text-foreground flex items-center gap-2">
-            <span>✏️ Today's Mindset Entry</span>
+            <PenLine className="w-4 h-4 text-primary" />
+            <span>Today's Mindset Entry</span>
           </h3>
           <span className="text-xs font-mono font-bold text-muted-foreground">Write, Reflect, Grow</span>
         </div>
@@ -190,20 +194,26 @@ const ReflectionSection = () => {
           <div className="space-y-1.5">
             <label className="text-xs font-extrabold text-foreground font-mono">1. Select Mood</label>
             <div className="flex items-center gap-2 pt-1">
-              {MOODS.map((m) => (
-                <Button
-                  key={m.key}
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setMood(m.key)}
-                  className={`text-2xl cursor-pointer transition-all duration-200 p-1.5 ${
-                    mood === m.key ? "scale-125 opacity-100 drop-shadow-md" : "opacity-40 hover:opacity-80"
-                  }`}
-                  title={m.label}
-                >
-                  {m.emoji}
-                </Button>
-              ))}
+              {MOODS.map((m) => {
+                const MoodIcon = m.icon;
+                return (
+                  <Button
+                    key={m.key}
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setMood(m.key)}
+                    className={`cursor-pointer transition-all duration-200 p-2 rounded-xl border ${
+                      mood === m.key
+                        ? `${m.color} bg-surface border-primary/40 scale-110 opacity-100 shadow-xs`
+                        : "text-muted-foreground border-transparent opacity-50 hover:opacity-85"
+                    }`}
+                    title={m.label}
+                    aria-label={m.label}
+                  >
+                    <MoodIcon className="w-4 h-4" />
+                  </Button>
+                );
+              })}
             </div>
           </div>
 
@@ -221,7 +231,7 @@ const ReflectionSection = () => {
     ? "bg-pps-orange/15 text-pps-orange border border-pps-orange/30"
     : "bg-destructive/15 text-destructive border border-destructive/30"
 }`}>
-                  {energyLevel >= 8 ? "Peak Flow 🔥" : energyLevel >= 5 ? "Optimal ⚡" : energyLevel >= 3 ? "Building 🌿" : "Dormant 💤"}
+                  {energyLevel >= 8 ? "Peak Flow" : energyLevel >= 5 ? "Optimal" : energyLevel >= 3 ? "Building" : "Dormant"}
                 </span>
                 <span className="text-primary font-bold">{energyLevel}/10</span>
               </div>
@@ -275,7 +285,8 @@ const ReflectionSection = () => {
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <h2 className="text-lg font-extrabold text-foreground flex items-center gap-2">
-            📜 Historical Reflection Timeline
+            <History className="w-5 h-5 text-primary" />
+            <span>Historical Reflection Timeline</span>
           </h2>
 
           <div className="relative w-full sm:w-64">
@@ -317,8 +328,12 @@ const ReflectionSection = () => {
                   <div className="flex items-center justify-between pb-2 border-b border-border/40">
                     <div className="flex items-center gap-2 font-mono text-xs font-bold text-muted-foreground">
                       <span>{dstr}</span>
-                      <span className={`px-2.5 py-0.5 rounded-full border text-[10px] ${moodObj.color} bg-surface border-border/80`}>
-                        {moodObj.emoji} {moodObj.label}
+                      <span className={`px-2.5 py-0.5 rounded-full border text-[10px] inline-flex items-center gap-1 ${moodObj.color} bg-surface border-border/80`}>
+                        {(() => {
+                          const EntryMoodIcon = moodObj.icon;
+                          return <EntryMoodIcon className="w-3 h-3" />;
+                        })()}
+                        <span>{moodObj.label}</span>
                       </span>
                     </div>
 

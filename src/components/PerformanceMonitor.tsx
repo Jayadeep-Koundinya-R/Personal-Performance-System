@@ -20,10 +20,12 @@ export function PerformanceMonitor() {
     if (isNativeMobile()) return;
 
     const logMetric = (metric: Metric) => {
-      console.log(`[Performance] ${metric.name}:`, {
-        value: metric.value,
-        rating: metric.rating,
-      });
+      if (import.meta.env.DEV) {
+        console.log(`[Performance] ${metric.name}:`, {
+          value: metric.value,
+          rating: metric.rating,
+        });
+      }
 
       if (import.meta.env.PROD && window.gtag) {
         window.gtag("event", metric.name, {

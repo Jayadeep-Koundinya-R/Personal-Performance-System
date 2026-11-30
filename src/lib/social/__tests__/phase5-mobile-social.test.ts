@@ -90,7 +90,9 @@ describe("Phase 5: Native Mobile Hardening & Viral Social Bridge", () => {
 
       const decision = handleHardwareBackDecision(ctx);
       expect(decision.type).toBe("close_modal");
-      expect(decision.targetModalId).toBe("triage-modal");
+      if (decision.type === "close_modal") {
+        expect(decision.targetModalId).toBe("triage-modal");
+      }
     });
 
     it("Tier 2: Navigates back to dashboard from sub-sections", () => {

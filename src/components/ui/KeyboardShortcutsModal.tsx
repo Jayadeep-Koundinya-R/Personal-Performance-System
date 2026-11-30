@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Keyboard, X, Command } from "lucide-react";
 import { canFireGlobalShortcut } from "@/lib/utils/keyboard";
+import { FEATURE_FLAGS } from "@/config/features";
 
 interface ShortcutItem {
   keys: string[];
@@ -12,7 +13,9 @@ interface ShortcutItem {
 const SHORTCUTS: ShortcutItem[] = [
   { keys: ["1", "D"], description: "Jump to Dashboard", category: "Navigation" },
   { keys: ["2", "F"], description: "Jump to Focus Studio", category: "Navigation" },
-  { keys: ["3", "S"], description: "Jump to Social Hub & Quests", category: "Navigation" },
+  ...(FEATURE_FLAGS.ENABLE_VIDEO_ROOMS
+    ? [{ keys: ["3", "S"], description: "Jump to Social Hub & Quests", category: "Navigation" as const }]
+    : []),
   { keys: ["4", "A"], description: "Jump to Deep Analytics", category: "Navigation" },
   { keys: ["5", "C"], description: "Jump to Calendar & Planner", category: "Navigation" },
   { keys: ["Space"], description: "Start / Pause Focus Timer / Launch Sprint", category: "Focus & Timer" },
@@ -54,7 +57,7 @@ export const KeyboardShortcutsModal: React.FC<Props> = ({ onNavigate, onOpenNewH
         onNavigate("dashboard");
       } else if ((e.key === "2" || e.key === "f" || e.key === "F") && onNavigate) {
         onNavigate("tracker");
-      } else if ((e.key === "3" || e.key === "s" || e.key === "S") && onNavigate) {
+      } else if (FEATURE_FLAGS.ENABLE_VIDEO_ROOMS && (e.key === "3" || e.key === "s" || e.key === "S") && onNavigate) {
         onNavigate("social");
       } else if ((e.key === "4" || e.key === "a" || e.key === "A") && onNavigate) {
         onNavigate("analytics");

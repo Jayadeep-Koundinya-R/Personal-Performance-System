@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import { useClasses, Masterclass } from "@/hooks/use-classes";
 import { useHabits } from "@/hooks/use-habits";
 import { ClassBookingModal } from "./ClassBookingModal";
@@ -35,11 +35,11 @@ function parseLectureNotesToHabits(notes: string): { name: string; category: str
   for (const line of lines) {
     if (actionVerbs.test(line) && line.length > 5 && line.length < 100) {
       const formatted = line.charAt(0).toUpperCase() + line.slice(1);
-      results.push({
-        name: `⚡ ${formatted}`,
-        category: "Learning",
-        period: "Daily",
-      });
+        results.push({
+          name: `ZAP ${formatted}`,
+          category: "Learning",
+          period: "Daily",
+        });
     }
     if (results.length >= 3) break;
   }
@@ -51,7 +51,7 @@ function parseLectureNotesToHabits(notes: string): { name: string; category: str
 
     if (results.length === 0) {
       results.push({
-        name: `⚡ Review & Active Recall: ${topic1}`,
+        name: `ZAP Review & Active Recall: ${topic1}`,
         category: "Learning",
         period: "Daily",
       });
@@ -122,12 +122,7 @@ export const TeacherMarketplace: React.FC = () => {
   const handleInstallAllHabits = () => {
     if (extractedHabits.length === 0) return;
     extractedHabits.forEach((h) => {
-      addHabit({
-        name: h.name,
-        category: h.category,
-        frequency: "daily",
-        priority: "medium",
-      });
+      addHabit(h.name, h.category, h.period || "Daily", "Medium");
     });
       toast.success(`Installed ${extractedHabits.length} habits directly into your Habit Architect!`);
   };
@@ -304,7 +299,7 @@ export const TeacherMarketplace: React.FC = () => {
                         {cls.subject}
                       </span>
                       <span className="text-sm font-mono font-black text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 rounded-xl">
-                        {cls.price === 0 ? "FREE" : `₹${cls.price}`}
+                        {cls.price === 0 ? "FREE" : `â‚¹${cls.price}`}
                       </span>
                     </div>
 
@@ -363,7 +358,7 @@ export const TeacherMarketplace: React.FC = () => {
                         <span>Enrolled (Seat Reserved)</span>
                       </>
                     ) : (
-                      <span>Book Ticket • {cls.price === 0 ? "Free" : `₹${cls.price}`}</span>
+                      <span>Book Ticket â€¢ {cls.price === 0 ? "Free" : `â‚¹${cls.price}`}</span>
                     )}
                   </button>
                 </div>
@@ -372,13 +367,13 @@ export const TeacherMarketplace: React.FC = () => {
           </div>
         )
       ) : activeTab === "mentor_studio" ? (
-        /* 🎓 Teacher Studio & Cohorts Tab */
+        /* ðŸŽ“ Teacher Studio & Cohorts Tab */
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="p-5 rounded-3xl bg-card border border-amber-500/30 space-y-2 shadow-sm">
               <div className="text-xs font-mono font-bold text-muted-foreground uppercase">Active Batches Hosted</div>
               <div className="text-2xl font-black font-mono text-amber-400">{classes.length} Classes</div>
-              <div className="text-[11px] text-muted-foreground">10% commission rate • First 5 classes free</div>
+              <div className="text-[11px] text-muted-foreground">10% commission rate â€¢ First 5 classes free</div>
             </div>
             <div className="p-5 rounded-3xl bg-card border border-primary/30 space-y-2 shadow-sm">
               <div className="text-xs font-mono font-bold text-muted-foreground uppercase">Enrolled Students</div>
@@ -387,7 +382,7 @@ export const TeacherMarketplace: React.FC = () => {
             </div>
             <div className="p-5 rounded-3xl bg-card border border-emerald-500/30 space-y-2 shadow-sm">
               <div className="text-xs font-mono font-bold text-muted-foreground uppercase">Estimated Net Payout</div>
-              <div className="text-2xl font-black font-mono text-emerald-400">₹14,280</div>
+              <div className="text-2xl font-black font-mono text-emerald-400">â‚¹14,280</div>
               <div className="text-[11px] text-muted-foreground">Instant UPI / Stripe Connect Settlement</div>
             </div>
           </div>
@@ -419,7 +414,7 @@ export const TeacherMarketplace: React.FC = () => {
                       </span>
                     </div>
                     <div className="text-[11px] text-muted-foreground font-mono">
-                      Ticket: ₹{c.price} • {c.enrolledStudents.length} Students • Duration: {c.durationMinutes}m
+                      Ticket: â‚¹{c.price} â€¢ {c.enrolledStudents.length} Students â€¢ Duration: {c.durationMinutes}m
                     </div>
                   </div>
 
@@ -449,7 +444,7 @@ export const TeacherMarketplace: React.FC = () => {
           </div>
         </div>
       ) : activeTab === "ai_extractor" ? (
-        /* 🤖 AI Lecture Summarizer & Habit Extractor Tab */
+        /* ðŸ¤– AI Lecture Summarizer & Habit Extractor Tab */
         <div className="p-6 sm:p-8 rounded-3xl bg-card border border-cyan-500/30 space-y-5 shadow-2xl">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 flex items-center justify-center text-xl shadow-xs">
@@ -507,7 +502,7 @@ export const TeacherMarketplace: React.FC = () => {
                   onClick={handleInstallAllHabits}
                   className="text-[11px] font-bold text-primary hover:underline cursor-pointer"
                 >
-                  Install All {extractedHabits.length} Habits →
+                  Install All {extractedHabits.length} Habits â†’
                 </button>
               </div>
               <div className="space-y-2">
@@ -541,7 +536,7 @@ export const TeacherMarketplace: React.FC = () => {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <span className="text-[10px] font-mono uppercase bg-primary/15 text-primary font-bold px-2 py-0.5 rounded">
-                        Ticket Active ✓
+                        Ticket Active âœ“
                       </span>
                       <h3 className="text-sm font-black text-foreground mt-1.5">{cls.title}</h3>
                       <p className="text-xs text-muted-foreground mt-0.5">By {cls.mentorName} ({cls.mentorRole})</p>

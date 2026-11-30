@@ -149,6 +149,15 @@ export type Database = {
           archived: boolean | null
           start_alarm: boolean
           end_alarm: boolean
+          requires_focus_timer: boolean | null
+          focus_duration_minutes: number | null
+          window_start: string | null
+          window_end: string | null
+          title: string | null
+          frequency: string | null
+          target_count: number | null
+          time_of_day: string | null
+          status: string | null
         }
         Insert: {
           category?: string
@@ -171,6 +180,15 @@ export type Database = {
           archived?: boolean | null
           start_alarm?: boolean
           end_alarm?: boolean
+          requires_focus_timer?: boolean | null
+          focus_duration_minutes?: number | null
+          window_start?: string | null
+          window_end?: string | null
+          title?: string | null
+          frequency?: string | null
+          target_count?: number | null
+          time_of_day?: string | null
+          status?: string | null
         }
         Update: {
           category?: string
@@ -193,6 +211,15 @@ export type Database = {
           archived?: boolean | null
           start_alarm?: boolean
           end_alarm?: boolean
+          requires_focus_timer?: boolean | null
+          focus_duration_minutes?: number | null
+          window_start?: string | null
+          window_end?: string | null
+          title?: string | null
+          frequency?: string | null
+          target_count?: number | null
+          time_of_day?: string | null
+          status?: string | null
         }
         Relationships: []
       }
@@ -845,11 +872,57 @@ export type Database = {
         }
         Relationships: []
       }
+      vayu_daily_plans: {
+        Row: {
+          id: string
+          user_id: string
+          plan_date: string
+          blocks: Json
+          total_target_minutes: number
+          completed_minutes: number
+          completion_rate: number
+          strategy_summary: string | null
+          last_recalibrated_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id: string
+          user_id: string
+          plan_date?: string
+          blocks?: Json
+          total_target_minutes?: number
+          completed_minutes?: number
+          completion_rate?: number
+          strategy_summary?: string | null
+          last_recalibrated_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          plan_date?: string
+          blocks?: Json
+          total_target_minutes?: number
+          completed_minutes?: number
+          completion_rate?: number
+          strategy_summary?: string | null
+          last_recalibrated_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      complete_onboarding: {
+        Args: { p_payload: Json }
+        Returns: Json
+      }
       lookup_user_by_username: {
         Args: { p_username: string }
         Returns: {

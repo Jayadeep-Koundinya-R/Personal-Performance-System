@@ -14,20 +14,24 @@
 import { useState, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useHabits, CONFIG } from "@/hooks/use-habits";
+import { useReflections } from "@/hooks/use-reflections";
 import { exportToCSV, exportToJSON, prepareFullExport } from "@/lib/dataExport";
+import { exportExecutivePerformancePDF } from "@/lib/pdfExport";
+import { formatLocalDate, getTodayStr as getLocalTodayStr } from "@/lib/dashboard/recommendations";
 import { getRecoveryXPClaimedDates, getMicroCompletionsMap, isMicroCompleted } from "@/lib/dashboard/microHabits";
-import { FileText, Download, TrendingUp, Calendar, Award, Check, Sparkles, Zap, Shield, FileSpreadsheet } from "lucide-react";
+import { FileText, Download, TrendingUp, Calendar, Award, Sparkles, Zap, FileSpreadsheet, BarChart3, Star, Target, Leaf, ListChecks, Trophy, Flame, Sprout, AlertTriangle, ChevronUp, ChevronDown, Footprints } from "lucide-react";
 import { toast } from "sonner";
-import jsPDF from "jspdf";
-import "jspdf-autotable";
+import { HabitsSkeletonGrid, HabitsErrorRetryCard } from "@/components/dashboard/HabitsLoadingErrorState";
 import EmptyState from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 
 type Period = "week" | "month";
 
-const ReportsSection = () => {
-  const { habits, getMaxStreak, calculateLevel, calculateTotalXP } = useHabits();
+const ReportsSection = ({ onNavigate }: { onNavigate?: (section: string) => void } = {}) => {
+  const { habits, loading: habitsLoading, error: habitsError, retryFetchHabits, getMaxStreak, calculateLevel, calculateTotalXP } = useHabits();
+  const { entries: reflections } = useReflections();
   const [period, setPeriod] = useState<Period>("week");
+  const [showBreakdown, setShowBreakdown] = useState<boolean>(false);
   const reportRef = useRef<HTMLDivElement>(null);
 
   const daysBack = period === "week" ? 7 : 30;
@@ -54,7 +58,7 @@ const ReportsSection = () => {
       for (let i = 0; i < daysBack; i++) {
         const d = new Date(now);
         d.setDate(d.getDate() - i);
-        const ds = d.toISOString().split("T")[0];
+        const ds = formatLocalDate(d);
         currentPossible++;
 
         if ((h.completedDates || []).includes(ds)) {
@@ -66,7 +70,7 @@ const ReportsSection = () => {
         // Previous period check
         const pd = new Date(startDate);
         pd.setDate(pd.getDate() - i);
-        const pds = pd.toISOString().split("T")[0];
+        const pds = formatLocalDate(pd);
         if ((h.completedDates || []).includes(pds)) {
           prevCompleted++;
         }
@@ -84,7 +88,7 @@ const ReportsSection = () => {
         for (let i = 0; i < daysBack; i++) {
           const d = new Date(now);
           d.setDate(d.getDate() - i);
-          const ds = d.toISOString().split("T")[0];
+          const ds = formatLocalDate(d);
           if ((h.completedDates || []).includes(ds)) done++;
         }
         const rate = Math.min(100, Math.round((done / daysBack) * 100));
@@ -144,28 +148,6 @@ const ReportsSection = () => {
   // Export PDF Handler
   const generatePDF = () => {
     try {
-      const doc = new jsPDF();
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(20);
-      doc.text("PERSONAL PERFORMANCE SYSTEM", 14, 20);
-      doc.setFontSize(12);
-      doc.setTextColor(100);
-      doc.text(`Executive Performance Report (${period.toUpperCase()}LY)`, 14, 28);
-
-      // Stats Summary
-      doc.setFontSize(10);
-      doc.setTextColor(0);
-      doc.text(`Date Generated: ${new Date().toLocaleDateString()}`, 14, 38);
-      doc.text(`Total Habit Completions: ${report.currentCompleted}`, 14, 44);
-      doc.text(
-        `Full Focus: ${report.currentCompleted - report.microCompletionsCount} | 2m Micro Shields: ${report.microCompletionsCount} | Rest Days: ${report.restDaysCount}`,
-        14,
-        50
-      );
-      doc.text(`Overall Consistency Rate: ${report.completionRate}%`, 14, 56);
-      doc.text(`Growth vs Previous Period: ${report.growthPct >= 0 ? "+" : ""}${report.growthPct}%`, 14, 62);
-
-      // Table of Habits
       const tableData = report.habitMatrix.map((item, idx) => [
         `#${idx + 1}`,
         item.habit.name,
@@ -175,15 +157,21 @@ const ReportsSection = () => {
         item.status.toUpperCase(),
       ]);
 
-      (doc as any).autoTable({
-        startY: 65,
-        head: [["Rank", "Habit Name", "Category", "Completions", "Rate %", "Status"]],
-        body: tableData,
-        theme: "grid",
-        headStyles: { fillColor: [99, 102, 241] },
+      exportExecutivePerformancePDF({
+        subtitle: `Executive Performance Report (${period.toUpperCase()}LY)`,
+        summaryLines: [
+          `Date Generated: ${new Date().toLocaleDateString()}`,
+          `Total Habit Completions: ${report.currentCompleted}`,
+          `Full Focus: ${report.currentCompleted - report.microCompletionsCount} | 2m Micro Shields: ${report.microCompletionsCount} | Rest Days: ${report.restDaysCount}`,
+          `Overall Consistency Rate: ${report.completionRate}%`,
+          `Growth vs Previous Period: ${report.growthPct >= 0 ? "+" : ""}${report.growthPct}%`,
+        ],
+        headers: ["Rank", "Habit Name", "Category", "Completions", "Rate %", "Status"],
+        rows: tableData,
+        headFillColor: [99, 102, 241],
+        filename: `PPS_Executive_Report_${period}_${getLocalTodayStr()}.pdf`,
+        autoTableStartY: 70,
       });
-
-      doc.save(`PPS_Executive_Report_${period}_${new Date().toISOString().split("T")[0]}.pdf`);
       toast.success("Executive PDF Report generated & downloaded!");
     } catch (e) {
       console.error("PDF generation failed:", e);
@@ -200,7 +188,7 @@ const ReportsSection = () => {
 
   // Export JSON Backup
   const handleExportJSON = () => {
-    const data = prepareFullExport(habits, []);
+    const data = prepareFullExport(habits, reflections);
     exportToJSON(data);
     toast.success("Full JSON Backup downloaded!");
   };
@@ -215,7 +203,8 @@ const ReportsSection = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground flex items-center gap-2.5">
-            <span>📄 Executive Performance Reports</span>
+            <FileText className="w-5 h-5 text-primary" />
+            <span>Executive Performance Reports</span>
             <span className="text-[11px] font-mono bg-primary/15 text-primary border border-primary/30 px-2.5 py-0.5 rounded-full font-bold uppercase">
               PDF Studio & Analytics
             </span>
@@ -291,8 +280,8 @@ const ReportsSection = () => {
       {/* ── 2. EXECUTIVE DASHBOARD SUMMARY CARDS ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="bg-card border border-border p-4 rounded-2xl shadow-xs flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-xl flex-shrink-0">
-            📊
+          <div className="w-10 h-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary flex-shrink-0">
+            <BarChart3 className="w-5 h-5" />
           </div>
           <div>
             <div className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground font-extrabold">Total Completions</div>
@@ -302,8 +291,8 @@ const ReportsSection = () => {
         </div>
 
         <div className="bg-card border border-border p-4 rounded-2xl shadow-xs flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-pps-green/15 border border-pps-green/30 flex items-center justify-center text-xl flex-shrink-0">
-            ⚡
+          <div className="w-10 h-10 rounded-xl bg-pps-green/15 border border-pps-green/30 flex items-center justify-center text-pps-green flex-shrink-0">
+            <Zap className="w-5 h-5" />
           </div>
           <div>
             <div className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground font-extrabold">Consistency Rate</div>
@@ -313,8 +302,8 @@ const ReportsSection = () => {
         </div>
 
         <div className="bg-card border border-border p-4 rounded-2xl shadow-xs flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-pps-orange/15 border border-pps-orange/30 flex items-center justify-center text-xl flex-shrink-0">
-            📈
+          <div className="w-10 h-10 rounded-xl bg-pps-orange/15 border border-pps-orange/30 flex items-center justify-center text-pps-orange flex-shrink-0">
+            <TrendingUp className="w-5 h-5" />
           </div>
           <div>
             <div className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground font-extrabold">Period Growth</div>
@@ -326,8 +315,8 @@ const ReportsSection = () => {
         </div>
 
         <div className="bg-card border border-border p-4 rounded-2xl shadow-xs flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-secondary/15 border border-secondary/30 flex items-center justify-center text-xl flex-shrink-0">
-            ⭐
+          <div className="w-10 h-10 rounded-xl bg-secondary/15 border border-secondary/30 flex items-center justify-center text-secondary flex-shrink-0">
+            <Star className="w-5 h-5" />
           </div>
           <div>
             <div className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground font-extrabold">Peak Productive Day</div>
@@ -340,25 +329,60 @@ const ReportsSection = () => {
       {/* Multi-Tier Execution Metrics Strip (Agni 2.0 Hardening) */}
       <div className="flex items-center gap-2.5 flex-wrap text-xs font-mono font-bold">
         <div className="bg-card border border-border px-3.5 py-2 rounded-2xl shadow-xs flex items-center gap-2">
-          <span>🎯 Full Focus Sprints:</span>
+          <Target className="w-3.5 h-3.5 text-primary" />
+          <span>Full Focus Sprints:</span>
           <strong className="text-primary font-extrabold">{report.currentCompleted - report.microCompletionsCount}</strong>
         </div>
         <div className="bg-card border border-border px-3.5 py-2 rounded-2xl shadow-xs flex items-center gap-2">
-          <span>🪜 2m Micro Shields:</span>
+          <Footprints className="w-3.5 h-3.5 text-pps-orange" />
+          <span>2m Micro Shields:</span>
           <strong className="text-pps-orange font-extrabold">{report.microCompletionsCount}</strong>
         </div>
         <div className="bg-card border border-border px-3.5 py-2 rounded-2xl shadow-xs flex items-center gap-2">
-          <span>🌿 Recovery Rest Days:</span>
+          <Leaf className="w-3.5 h-3.5 text-pps-green" />
+          <span>Recovery Rest Days:</span>
           <strong className="text-pps-green font-extrabold">{report.restDaysCount}</strong>
         </div>
       </div>
 
-      {/* ── 3. HABIT PERFORMANCE BREAKDOWN MATRIX TABLE ── */}
+      {/* ── 3. HABIT PERFORMANCE BREAKDOWN MATRIX TABLE (Progressive Disclosure) ── */}
+      {habitsLoading && habits.length === 0 ? (
+        <HabitsSkeletonGrid count={3} />
+      ) : habitsError && habits.length === 0 ? (
+        <HabitsErrorRetryCard error={habitsError} onRetry={retryFetchHabits} />
+      ) : report.habitMatrix.length === 0 ? (
+        <div className="bg-card border border-border/80 rounded-3xl p-4">
+          <EmptyState
+            icon={<TrendingUp className="w-8 h-8" />}
+            title="No Performance Data Yet"
+            description="Start completing habits to generate executive performance analytics and downloadable PDF reports!"
+            actionLabel="Go to Today's Habits"
+            onAction={() => onNavigate?.("dashboard")}
+          />
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={() => setShowBreakdown((b) => !b)}
+            aria-expanded={showBreakdown}
+            className="w-full py-3 px-4 rounded-2xl bg-card border border-border/80 hover:border-primary/40 text-xs font-mono font-bold text-muted-foreground hover:text-foreground flex items-center justify-between transition-all cursor-pointer shadow-xs"
+          >
+            <span>
+              {showBreakdown
+                ? "Hide habit performance breakdown"
+                : `Show more (Habit Performance Matrix · ${report.habitMatrix.length} Habits)`}
+            </span>
+            <span className="text-primary">{showBreakdown ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}</span>
+          </button>
+
+          {showBreakdown && (
       <div className="bg-card border border-border p-5 sm:p-6 rounded-3xl shadow-xl space-y-4">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-border/40 pb-3">
           <div>
             <h3 className="text-sm font-extrabold uppercase font-mono tracking-wider text-foreground flex items-center gap-2">
-              <span>📋 Habit Performance Matrix Table</span>
+              <ListChecks className="w-4 h-4 text-primary" />
+              <span>Habit Performance Matrix Table</span>
             </h3>
             <p className="text-[11.5px] text-muted-foreground font-medium mt-0.5">
               Habit-by-habit consistency ratings for the {period.toUpperCase()}LY analysis window
@@ -370,37 +394,28 @@ const ReportsSection = () => {
         </div>
 
         <div className="space-y-2.5">
-          {report.habitMatrix.length === 0 ? (
-            <div className="bg-card border border-border/80 rounded-3xl p-4">
-              <EmptyState
-                icon={<TrendingUp className="w-8 h-8" />}
-                title="No Performance Data Yet"
-                description="Start completing habits to generate executive performance analytics and downloadable PDF reports!"
-              />
-            </div>
-          ) : (
-            report.habitMatrix.map(({ habit, done, rate, status }, idx) => {
+          {report.habitMatrix.map(({ habit, done, rate, status }, idx) => {
               let statusBadge = (
-                <span className="text-[10.5px] font-mono font-bold bg-pps-green/15 text-pps-green border border-pps-green/30 px-2.5 py-0.5 rounded-full">
-                  🏆 Master ({rate}%)
+                <span className="text-[10.5px] font-mono font-bold bg-pps-green/15 text-pps-green border border-pps-green/30 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                  <Trophy className="w-3 h-3" /> Master ({rate}%)
                 </span>
               );
               if (status === "strong") {
                 statusBadge = (
-                  <span className="text-[10.5px] font-mono font-bold bg-primary/15 text-primary border border-primary/30 px-2.5 py-0.5 rounded-full">
-                    🔥 Strong ({rate}%)
+                  <span className="text-[10.5px] font-mono font-bold bg-primary/15 text-primary border border-primary/30 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                    <Flame className="w-3 h-3" /> Strong ({rate}%)
                   </span>
                 );
               } else if (status === "building") {
                 statusBadge = (
-                  <span className="text-[10.5px] font-mono font-bold bg-pps-orange/15 text-pps-orange border border-pps-orange/30 px-2.5 py-0.5 rounded-full">
-                    🌱 Building ({rate}%)
+                  <span className="text-[10.5px] font-mono font-bold bg-pps-orange/15 text-pps-orange border border-pps-orange/30 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                    <Sprout className="w-3 h-3" /> Building ({rate}%)
                   </span>
                 );
               } else if (status === "at_risk") {
                 statusBadge = (
-                  <span className="text-[10.5px] font-mono font-bold bg-destructive/15 text-destructive border border-destructive/30 px-2.5 py-0.5 rounded-full">
-                    ⚠️ At-Risk ({rate}%)
+                  <span className="text-[10.5px] font-mono font-bold bg-destructive/15 text-destructive border border-destructive/30 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                    <AlertTriangle className="w-3 h-3" /> At-Risk ({rate}%)
                   </span>
                 );
               }
@@ -431,10 +446,12 @@ const ReportsSection = () => {
                   </div>
                 </div>
               );
-            })
-          )}
+            })}
         </div>
       </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

@@ -10,6 +10,8 @@ import {
   PhoneOff,
   Flame,
   Radio,
+  User,
+  Star,
 } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -70,13 +72,13 @@ export const FloatingCallPiP: React.FC = () => {
       <div className="flex items-center justify-between p-2.5 rounded-2xl bg-surface/70 border border-border/60 relative z-10">
         <div className="flex items-center -space-x-2">
           <div className="w-8 h-8 rounded-full bg-card border-2 border-primary flex items-center justify-center text-sm shadow-sm">
-            🌟
+            <Star className="w-5 h-5 text-pps-yellow" />
           </div>
           <div className="w-8 h-8 rounded-full bg-card border-2 border-emerald-400 flex items-center justify-center text-sm shadow-sm">
-            👨‍💻
+            <User className="w-5 h-5 text-emerald-400" />
           </div>
           <div className="w-8 h-8 rounded-full bg-card border-2 border-border flex items-center justify-center text-sm shadow-sm">
-            👩‍🔬
+            <User className="w-5 h-5 text-secondary" />
           </div>
         </div>
 

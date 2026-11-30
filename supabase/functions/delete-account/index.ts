@@ -3,16 +3,26 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const ALLOWED_ORIGINS = [
+  "https://personal-performance-system-alpha.vercel.app",
+  "https://upalakshya.com",
+  "https://www.upalakshya.com",
   "https://jayadeep-koundinya-r.github.io",
   "http://localhost:8080",
   "http://localhost:5173",
   "capacitor://localhost",
+  "https://localhost",
   "http://localhost",
 ];
 
+function isAllowedOrigin(origin: string): boolean {
+  if (!origin) return false;
+  if (ALLOWED_ORIGINS.includes(origin)) return true;
+  return /^https:\/\/[a-z0-9-]+(?:--[a-z0-9-]+)?\.vercel\.app$/i.test(origin);
+}
+
 function getCorsHeaders(req: Request) {
   const origin = req.headers.get("origin") || "";
-  const allowOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  const allowOrigin = isAllowedOrigin(origin) ? origin : ALLOWED_ORIGINS[0];
 
   return {
     "Access-Control-Allow-Origin": allowOrigin,
@@ -65,12 +75,28 @@ Deno.serve(async (req) => {
     const adminClient = createClient(supabaseUrl, supabaseServiceKey);
 
     // 1. Clean up user tables explicitly
-    await adminClient.from("habit_completions").delete().eq("user_id", user.id);
-    await adminClient.from("habits").delete().eq("user_id", user.id);
-    await adminClient.from("reflections").delete().eq("user_id", user.id);
-    await adminClient.from("reminders").delete().eq("user_id", user.id);
-    await adminClient.from("subscriptions").delete().eq("user_id", user.id);
-    await adminClient.from("profiles").delete().eq("user_id", user.id);
+    const tablesToPurge = [
+      "habit_completions",
+      "habit_logs",
+      "habits",
+      "vayu_daily_plans",
+      "reflections",
+      "reminders",
+      "user_settings",
+      "ai_conversations",
+      "ai_suggestions",
+      "notifications",
+      "user_quests",
+      "achievements",
+      "group_members",
+      "onboarding_telemetry",
+      "user_stats",
+      "subscriptions",
+      "profiles",
+    ];
+    for (const table of tablesToPurge) {
+      await adminClient.from(table).delete().eq("user_id", user.id).catch(() => {});
+    }
 
     // 2. Delete user from auth.users
     const { error: deleteAuthError } = await adminClient.auth.admin.deleteUser(user.id);

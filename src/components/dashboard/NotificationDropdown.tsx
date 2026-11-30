@@ -1,6 +1,6 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Trash2, X, Sparkles, AlarmClock, Flame, Crown, Award, Sword, ClipboardList, Check } from "lucide-react";
+import { Trash2, X, Sparkles, AlarmClock, Flame, Crown, Award, Sword, ClipboardList, Check, Bell } from "lucide-react";
 
 export interface Notification {
   id: string;

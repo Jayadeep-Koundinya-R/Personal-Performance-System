@@ -27,20 +27,21 @@ interface ProfileContextType {
   profile: Profile | null;
   loading: boolean;
   updateProfile: (updates: { displayName?: string; username?: string; identityClass?: string; timezone?: string; avatarEmoji?: string }) => Promise<string | null>;
+  addXP: (delta: number) => Promise<void>;
   refresh: () => Promise<void>;
 }
 
 const ProfileContext = createContext<ProfileContextType | null>(null);
 
 function mapProfile(row: Record<string, unknown>): Profile {
-  const avatar = (row.avatar_url as string) || (row.avatar_emoji as string) || "🌟";
+  const avatar = (row.avatar_url as string) || (row.avatar_emoji as string) || "star";
   return {
     id: row.id as string,
     userId: row.user_id as string,
     displayName: (row.display_name as string) || "User",
     username: (row.username as string) || "",
     avatarUrl: row.avatar_url as string | null,
-    avatarEmoji: (row.avatar_emoji as string) || (avatar.length <= 4 ? avatar : "🌟"),
+    avatarEmoji: (row.avatar_emoji as string) || (avatar.length <= 12 ? avatar : "star"),
     planTier: (row.plan_tier as string) || "free",
     role: (row.role as string) || "member",
     identityClass: row.identity_class as string | null,
@@ -75,7 +76,7 @@ export function ProfileProvider({ children, userId, isGuest }: { children: React
         displayName: guestName,
         username: "guest",
         avatarUrl: null,
-        avatarEmoji: "🌟",
+        avatarEmoji: "star",
         planTier: "free",
         role: "member",
         identityClass: null,
@@ -196,8 +197,25 @@ export function ProfileProvider({ children, userId, isGuest }: { children: React
     return null;
   }, [userId, isGuestUser, profile, refresh]);
 
+  const addXP = useCallback(async (delta: number) => {
+    if (!Number.isFinite(delta) || delta === 0) return;
+    setProfile((prev) => {
+      if (!prev) return prev;
+      const nextXp = Math.max(0, (prev.totalXp || 0) + delta);
+      const nextLevel = Math.floor(nextXp / 100) + 1;
+      return { ...prev, totalXp: nextXp, level: nextLevel };
+    });
+    if (!isGuestUser && userId) {
+      try {
+        await supabase.rpc("sync_user_stats", { p_user_id: userId });
+      } catch {
+        // Non-critical stat sync failure
+      }
+    }
+  }, [isGuestUser, userId]);
+
   return (
-    <ProfileContext.Provider value={{ profile, loading, updateProfile, refresh }}>
+    <ProfileContext.Provider value={{ profile, loading, updateProfile, addXP, refresh }}>
       {children}
     </ProfileContext.Provider>
   );

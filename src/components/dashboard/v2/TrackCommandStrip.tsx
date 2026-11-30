@@ -1,6 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { Flame, Clock, Zap, CheckCircle2, Target, ShieldCheck } from "lucide-react";
+import { Flame, Clock, Zap, CheckCircle2, Target, ShieldCheck, Keyboard } from "lucide-react";
 import { TRACK_PRESETS, TRACK_5_CHALLENGE } from "@/constants/onboardingPresets";
 import { PrimaryTrackId } from "@/types/onboarding";
 
@@ -28,7 +28,7 @@ function getGreeting(): string {
   return "Good Evening";
 }
 
-/* 🌀 Concentric Activity Rings Component (Apple Fitness / Streaks-inspired) */
+/* Concentric Activity Rings Component */
 const MomentumTrinityRings: React.FC<{
   focusRatio: number;
   habitRatio: number;
@@ -109,9 +109,7 @@ const MomentumTrinityRings: React.FC<{
       </svg>
       {/* Center icon / indicator */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <span className="text-[10px] font-black font-mono text-primary group-hover:scale-110 transition-transform">
-          ⚡
-        </span>
+        <Zap className="w-3.5 h-3.5 text-primary group-hover:scale-110 transition-transform" />
       </div>
     </div>
   );
@@ -187,13 +185,6 @@ export const TrackCommandStrip: React.FC<TrackCommandStripProps> = ({
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-base sm:text-lg font-black text-foreground tracking-tight flex items-center gap-1.5">
               <span>{getGreeting()}, <span className="text-primary">{displayName}</span></span>
-              <motion.span
-                animate={{ rotate: [0, 14, -8, 14, -4, 10, 0] }}
-                transition={{ duration: 2.5, ease: "easeInOut", repeat: Infinity, repeatDelay: 4 }}
-                className="inline-block origin-[70%_70%]"
-              >
-                👋
-              </motion.span>
             </h2>
 
             {/* Streak flame badge */}
@@ -207,7 +198,8 @@ export const TrackCommandStrip: React.FC<TrackCommandStripProps> = ({
               className="inline-flex items-center gap-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold shadow-2xs"
               title="7-Day Rolling Consistency Velocity: Real momentum that never dies with a single missed day!"
             >
-              <span>🛡️ {rolling7DayScore}% 7d Velocity</span>
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span>{rolling7DayScore}% 7d Velocity</span>
             </div>
           </div>
 
@@ -220,15 +212,16 @@ export const TrackCommandStrip: React.FC<TrackCommandStripProps> = ({
             <span className="text-[11px] text-muted-foreground hidden sm:inline">
               • {trackConfig.title}
             </span>
-            <span className="text-[10px] text-muted-foreground/70 font-mono hidden md:inline ml-auto bg-surface/60 border border-border/50 px-2 py-0.5 rounded-md">
-              ⌨️ <kbd className="font-bold text-foreground">Space</kbd> Sprint • <kbd className="font-bold text-foreground">Z</kbd> Zen
+            <span className="text-[10px] text-muted-foreground/70 font-mono hidden md:inline-flex items-center gap-1 ml-auto bg-surface/60 border border-border/50 px-2 py-0.5 rounded-md">
+              <Keyboard className="w-3 h-3 text-muted-foreground shrink-0" />
+              <span><kbd className="font-bold text-foreground">Space</kbd> Sprint • <kbd className="font-bold text-foreground">Z</kbd> Zen</span>
             </span>
           </div>
         </div>
 
         {/* Center Section: Concentric Momentum Trinity & Target Bar */}
         <div className="flex-1 min-w-[270px] max-w-full flex items-center gap-3 bg-surface/50 border border-border/60 p-3 rounded-xl shadow-2xs">
-          {/* 🌀 Concentric Activity Rings */}
+          {/* Concentric Activity Rings */}
           <MomentumTrinityRings
             focusRatio={progressRatio}
             habitRatio={completionRate}
@@ -260,7 +253,7 @@ export const TrackCommandStrip: React.FC<TrackCommandStripProps> = ({
               <span>{progressRatio}% Target</span>
               {progressRatio >= 100 ? (
                 <span className="text-pps-green font-bold flex items-center gap-0.5">
-                  <CheckCircle2 className="w-2.5 h-2.5" /> Met! 🚀
+                  <CheckCircle2 className="w-2.5 h-2.5" /> Met!
                 </span>
               ) : (
                 <span>{Math.max(0, targetMinutes - todayMinutesCompleted)}m left</span>

@@ -87,7 +87,7 @@ Thank you!`;
     feedbackSounds.playClick();
     navigator.clipboard.writeText(SUPPORT_EMAIL);
     setCopiedEmail(true);
-    toast.success("📋 Support Email Copied!", {
+    toast.success("Support Email Copied!", {
       description: `${SUPPORT_EMAIL} copied to clipboard.`,
     });
     setTimeout(() => setCopiedEmail(false), 2500);
@@ -97,7 +97,7 @@ Thank you!`;
     feedbackSounds.playClick();
     navigator.clipboard.writeText(rawBody);
     setCopiedBody(true);
-    toast.success("📋 Predefined Email Text Copied!", {
+    toast.success("Predefined Email Text Copied!", {
       description: "You can paste this directly into any email app.",
     });
     setTimeout(() => setCopiedBody(false), 2500);
@@ -112,7 +112,7 @@ Thank you!`;
     });
     navigator.clipboard.writeText(SUPPORT_EMAIL);
     window.open(gmailWebUrl, "_blank", "noopener,noreferrer");
-    toast.success("🚀 Opening Gmail Composer...", {
+    toast.success("Opening Gmail Composer...", {
       description: "Pre-filled with your plan & payment QR request!",
     });
   };
@@ -126,21 +126,24 @@ Thank you!`;
     });
     navigator.clipboard.writeText(SUPPORT_EMAIL);
     window.location.href = mailtoUrl;
-    toast.success("✉️ Launching Mail Client...", {
+    toast.success("Launching Mail Client...", {
       description: "Pre-filled with your plan & payment QR request!",
     });
   };
 
-  // Instant developer / sandbox bypass for testing
+  // Instant developer-only sandbox unlock
   const handleInstantSandboxUnlock = async () => {
+    if (!import.meta.env.DEV) return;
     feedbackSounds.playClick();
     setIsActivatingSandbox(true);
     try {
-      await new Promise((r) => setTimeout(r, 500));
-      localStorage.setItem("pps_plan", "pro");
+      await new Promise((r) => setTimeout(r, 300));
+      const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+      localStorage.setItem("pps_pro_sandbox_until", expires);
+      window.dispatchEvent(new Event("pps_plan_change"));
       feedbackSounds.playLevelUp();
-      toast.success("✨ Student Pro Activated (Test Sandbox)!", {
-        description: "Full Pro capabilities unlocked for this browser session.",
+      toast.success("Pro Sandbox Activated (DEV)", {
+        description: "Full Pro capabilities unlocked for local development.",
       });
       refresh();
       if (onSuccess) onSuccess();
@@ -154,6 +157,9 @@ Thank you!`;
     <AnimatePresence>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
         <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Upgrade plan checkout"
           initial={{ opacity: 0, scale: 0.95, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -174,8 +180,8 @@ Thank you!`;
 
           {/* Header */}
           <div className="flex items-center gap-3 mb-4 flex-shrink-0">
-            <div className="w-12 h-12 rounded-2xl bg-primary/15 border border-primary/30 flex items-center justify-center text-2xl text-primary flex-shrink-0 shadow-md">
-              ⚡
+            <div className="w-12 h-12 rounded-2xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary flex-shrink-0 shadow-md">
+              <Zap className="w-6 h-6 text-primary" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -313,14 +319,16 @@ Thank you!`;
               <ShieldCheck className="w-3 h-3 text-emerald-400" />
               <span>{SUPPORT_EMAIL}</span>
             </div>
-            <button
-              type="button"
-              onClick={handleInstantSandboxUnlock}
-              disabled={isActivatingSandbox}
-              className="text-muted-foreground/60 hover:text-primary transition-colors underline cursor-pointer"
-            >
-              {isActivatingSandbox ? "Activating..." : "Test Sandbox Unlock"}
-            </button>
+            {import.meta.env.DEV && (
+              <button
+                type="button"
+                onClick={handleInstantSandboxUnlock}
+                disabled={isActivatingSandbox}
+                className="text-muted-foreground/60 hover:text-primary transition-colors underline cursor-pointer"
+              >
+                {isActivatingSandbox ? "Activating..." : "DEV Sandbox Unlock"}
+              </button>
+            )}
           </div>
         </motion.div>
       </div>

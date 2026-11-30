@@ -18,7 +18,14 @@ import {
   Target,
   ShieldCheck,
   Radio,
+  X,
+  Rocket,
+  Layers,
+  Leaf,
+  MessageCircle,
+  Phone,
 } from "lucide-react";
+import { FEATURE_FLAGS } from "@/config/features";
 import { useFocusTimer } from "@/hooks/use-focus-timer";
 import { useGroups } from "@/hooks/use-groups";
 import { shareViaWhatsApp } from "@/lib/social/whatsappInvite";
@@ -208,7 +215,7 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
   const handleStartSprint = (habit: any) => {
     feedbackSounds.playClick();
     startHabitFocus(habit, 25);
-    toast.success(`⚡ 25m Focus Sprint Launched for "${habit.name}"!`, {
+    toast.success(`25m Focus Sprint Launched for "${habit.name}"!`, {
       description: "Timer running in background. Habit will mark completed upon finish.",
     });
   };
@@ -216,14 +223,14 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
   const handleQuickComplete = (habit: any) => {
     feedbackSounds.playSuccessChime();
     onToggleHabit(habit.id);
-    toast.success(`🎉 Completed "${habit.name}" (+10 XP)!`);
+    toast.success(`Completed "${habit.name}" (+10 XP)!`);
   };
 
   const handleMicroComplete = (habit: any) => {
     const check = canLogMicroCompletion(habit.id, todayStr);
     if (!check.allowed) {
       feedbackSounds.playClick();
-      toast.warning("🪜 Micro-Completion Unavailable", {
+      toast.warning("Micro-Completion Unavailable", {
         description: check.reason,
       });
       return;
@@ -233,7 +240,7 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
     logMicroCompletion(habit.id, todayStr);
     onToggleHabit(habit.id);
     const remaining = REST_DAY_CONFIG.MAX_MICRO_PER_HABIT_PER_WEEK - (check.countThisWeek + 1);
-    toast.success(`🪜 2m Micro Logged for "${habit.name}"!`, {
+    toast.success(`2m Micro Logged for "${habit.name}"!`, {
       description: `Streak protected! (${remaining} micro protection${
         remaining === 1 ? "" : "s"
       } left this week). +2 XP awarded.`,
@@ -244,7 +251,7 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
     feedbackSounds.playClick();
     const check = canClaimRecoveryXP(todayStr);
     if (!check.allowed) {
-      toast.info("🛡️ Rest Day Status", {
+      toast.info("Rest Day Status", {
         description: check.reason,
       });
       return;
@@ -252,7 +259,7 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
 
     const res = claimRecoveryXP(todayStr);
     if (res.success) {
-      toast.success("🌿 Rest Day Claimed (+5 Recovery XP)!", {
+      toast.success("Rest Day Claimed (+5 Recovery XP)!", {
         description: `Strategic recovery fuel added. (${
           check.countThisWeek + 1
         }/2 used this week). Shields streak with zero guilt.`,
@@ -267,20 +274,20 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
       squadName: activeGroup?.name || "Focus Squad",
       studyTopic: activeGroup?.studyTopic || "Deep Work",
     });
-    toast.success("Opening WhatsApp to invite study partner! 📲");
+    toast.success("Opening WhatsApp to invite study partner");
   };
 
   const handleLaunchSprintFromRadar = () => {
     feedbackSounds.playClick();
     if (nextBestHabit) {
       startHabitFocus(nextBestHabit, 25);
-      toast.success(`⚡ 25m Focus Sprint Launched for "${nextBestHabit.name}"!`, {
+      toast.success(`25m Focus Sprint Launched for "${nextBestHabit.name}"!`, {
         description: "Your live presence status is now broadcast to your squad as Sprinting.",
       });
       setShowRadarModal(false);
     } else if (habits.length > 0) {
       startHabitFocus(habits[0], 25);
-      toast.success(`⚡ 25m Focus Sprint Launched for "${habits[0].name}"!`, {
+      toast.success(`25m Focus Sprint Launched for "${habits[0].name}"!`, {
         description: "Your live presence status is now broadcast to your squad as Sprinting.",
       });
       setShowRadarModal(false);
@@ -314,13 +321,6 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
               <span>
                 {getGreeting()}, <span className="text-primary">{displayName}</span>
               </span>
-              <motion.span
-                animate={{ rotate: [0, 14, -8, 14, -4, 10, 0] }}
-                transition={{ duration: 2.5, ease: "easeInOut", repeat: Infinity, repeatDelay: 4 }}
-                className="inline-block origin-[70%_70%]"
-              >
-                👋
-              </motion.span>
             </h2>
 
             {/* Streak flame badge */}
@@ -359,37 +359,39 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
               <span>{circadian.curfewStatus}</span>
             </div>
 
-            {/* Co-Work Squad Radar */}
-            <button
-              onClick={() => setShowRadarModal((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface/80 border border-border/80 hover:border-primary/50 text-[10px] font-mono font-bold text-muted-foreground hover:text-foreground transition-all cursor-pointer ml-auto shadow-2xs"
-              title="Open Squad Co-Work Radar & Live Study Presence"
-            >
-              {presenceSummary && presenceSummary.sprintingCount > 0 ? (
-                <>
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-                  </span>
-                  <span className="text-emerald-400 font-extrabold">🟢 {presenceSummary.sprintingCount} Sprinting</span>
-                </>
-              ) : presenceSummary && presenceSummary.onlineCount > 0 ? (
-                <>
-                  <span className="relative flex h-2 w-2">
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400" />
-                  </span>
-                  <span className="text-amber-400 font-extrabold">🟡 {presenceSummary.onlineCount} Online</span>
-                </>
-              ) : (
-                <>
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-muted-foreground/30 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-muted-foreground/60" />
-                  </span>
-                  <span>Squad Radar</span>
-                </>
-              )}
-            </button>
+            {/* Co-Work Squad Radar (Gated behind V2 video rooms flag) */}
+            {FEATURE_FLAGS.ENABLE_VIDEO_ROOMS && (
+              <button
+                onClick={() => setShowRadarModal((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface/80 border border-border/80 hover:border-primary/50 text-[10px] font-mono font-bold text-muted-foreground hover:text-foreground transition-all cursor-pointer ml-auto shadow-2xs"
+                title="Open Squad Co-Work Radar & Live Study Presence"
+              >
+                {presenceSummary && presenceSummary.sprintingCount > 0 ? (
+                  <>
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                    </span>
+                    <span className="text-emerald-400 font-extrabold">{presenceSummary.sprintingCount} Sprinting</span>
+                  </>
+                ) : presenceSummary && presenceSummary.onlineCount > 0 ? (
+                  <>
+                    <span className="relative flex h-2 w-2">
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400" />
+                    </span>
+                    <span className="text-amber-400 font-extrabold">{presenceSummary.onlineCount} Online</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-muted-foreground/30 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-muted-foreground/60" />
+                    </span>
+                    <span>Squad Radar</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </div>
 
@@ -461,16 +463,22 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
               {vitality.sub}
             </div>
 
-            {/* Non-duplicated live metrics */}
-            <div className="flex items-center gap-2 text-[11px] font-mono text-muted-foreground flex-wrap">
-              <span className="text-foreground font-bold">✓ {completionRate}% Habits</span>
-              <span>•</span>
-              <span className="text-foreground font-bold">
-                <Clock className="w-3 h-3 inline mr-0.5 text-primary" />
-                {todayFocusMinutes}/{targetMinutes}m
+            {/* Non-duplicated live metrics (aligned inline-flex icons) */}
+            <div className="flex items-center gap-2.5 text-[11px] font-mono text-muted-foreground flex-wrap">
+              <span className="inline-flex items-center gap-1 text-foreground font-bold">
+                <CheckCircle2 className="w-3 h-3 text-primary shrink-0" />
+                <span>{completionRate}% Habits</span>
               </span>
-              <span>•</span>
-              <span className="text-emerald-400 font-bold">🛡️ {rolling7DayScore}% 7d</span>
+              <span aria-hidden="true">•</span>
+              <span className="inline-flex items-center gap-1 text-foreground font-bold">
+                <Clock className="w-3 h-3 text-primary shrink-0" />
+                <span>{todayFocusMinutes}/{targetMinutes}m</span>
+              </span>
+              <span aria-hidden="true">•</span>
+              <span className="inline-flex items-center gap-1 text-emerald-400 font-bold">
+                <ShieldCheck className="w-3 h-3 text-emerald-400 shrink-0" />
+                <span>{rolling7DayScore}% 7d</span>
+              </span>
             </div>
           </div>
         </div>
@@ -494,7 +502,7 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
                 onClick={() => setShowVitalityModal(false)}
                 className="text-[11px] text-muted-foreground hover:text-foreground cursor-pointer px-1.5 py-0.5 rounded hover:bg-muted"
               >
-                Close ✕
+                <span className="inline-flex items-center gap-1">Close <X className="w-3 h-3" /></span>
               </button>
             </div>
             <div className="text-[11px] text-muted-foreground space-y-1">
@@ -523,7 +531,7 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
 
       {/* Squad Co-Work Radar Modal Drawer */}
       <AnimatePresence>
-        {showRadarModal && (
+        {FEATURE_FLAGS.ENABLE_VIDEO_ROOMS && showRadarModal && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
@@ -544,7 +552,7 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
                 onClick={() => setShowRadarModal(false)}
                 className="text-[11px] text-muted-foreground hover:text-foreground cursor-pointer px-2 py-0.5 rounded-lg hover:bg-muted transition-colors"
               >
-                Close ✕
+                <span className="inline-flex items-center gap-1">Close <X className="w-3 h-3" /></span>
               </button>
             </div>
 
@@ -554,10 +562,11 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-emerald-400 font-bold flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>🟢 {presenceSummary.sprintingCount} Sprinting</span>
+                    <span>{presenceSummary.sprintingCount} Sprinting</span>
                     {presenceSummary.onlineCount > 0 && (
-                      <span className="text-muted-foreground ml-2">
-                        🟡 {presenceSummary.onlineCount} Online
+                      <span className="text-muted-foreground ml-2 inline-flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                        <span>{presenceSummary.onlineCount} Online</span>
                       </span>
                     )}
                   </span>
@@ -565,7 +574,8 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
                     onClick={handleLaunchWhatsAppFromRadar}
                     className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400 hover:text-emerald-300 underline cursor-pointer"
                   >
-                    <span>📲 WhatsApp Invite</span>
+                    <MessageCircle className="w-3 h-3" />
+                    <span>WhatsApp Invite</span>
                   </button>
                 </div>
 
@@ -576,7 +586,9 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
                       className="p-2.5 rounded-xl bg-surface/70 border border-border/60 flex items-center justify-between gap-2"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-base">{peer.avatarEmoji || "🧑‍💻"}</span>
+                        <div className="w-7 h-7 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
+                          <Users className="w-3.5 h-3.5 text-primary" />
+                        </div>
                         <div className="min-w-0">
                           <p className="font-bold text-foreground truncate">{peer.name}</p>
                           <p className="text-[10px] text-muted-foreground truncate">
@@ -603,15 +615,17 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
                       setShowRadarModal(false);
                       onNavigate?.("social");
                     }}
-                    className="flex-1 py-2 px-3 rounded-xl bg-primary text-primary-foreground font-sans font-bold text-xs hover:opacity-95 transition-all text-center cursor-pointer shadow-sm"
+                    className="flex-1 py-2 px-3 rounded-xl bg-primary text-primary-foreground font-sans font-bold text-xs hover:opacity-95 transition-all cursor-pointer shadow-sm inline-flex items-center justify-center gap-1.5"
                   >
-                    📞 Join Squad Focus Room
+                    <Phone className="w-3.5 h-3.5" />
+                    <span>Join Squad Focus Room</span>
                   </button>
                   <button
                     onClick={handleLaunchSprintFromRadar}
-                    className="py-2 px-3 rounded-xl bg-surface border border-border/80 hover:border-primary/50 text-foreground font-sans font-bold text-xs transition-all cursor-pointer"
+                    className="py-2 px-3 rounded-xl bg-surface border border-border/80 hover:border-primary/50 text-foreground font-sans font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1.5"
                   >
-                    ⚡ Signal Squad (Start 25m Sprint)
+                    <Zap className="w-3.5 h-3.5 text-primary" />
+                    <span>Signal Squad (Start 25m Sprint)</span>
                   </button>
                 </div>
               </div>
@@ -643,7 +657,7 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
                     onClick={handleLaunchWhatsAppFromRadar}
                     className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 font-sans font-bold text-xs transition-all cursor-pointer shadow-xs"
                   >
-                    <span>📲</span>
+                    <MessageCircle className="w-3.5 h-3.5" />
                     <span>Invite via WhatsApp</span>
                   </button>
 
@@ -667,8 +681,14 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
       {/* ── Bottom Row: Intelligent Next Best Action (NBA) Spotlight ── */}
       <div className="relative z-10 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-primary/10 via-surface/60 to-accent/10 border border-primary/20">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-primary/20 text-primary border border-primary/30 flex items-center justify-center text-lg flex-shrink-0 shadow-inner">
-            {habits.length === 0 ? "🚀" : nextBestHabit ? "⚡" : "🌿"}
+          <div className="w-10 h-10 rounded-xl bg-primary/20 text-primary border border-primary/30 flex items-center justify-center flex-shrink-0 shadow-inner">
+            {habits.length === 0 ? (
+              <Rocket className="w-5 h-5" />
+            ) : nextBestHabit ? (
+              <Zap className="w-5 h-5" />
+            ) : (
+              <Leaf className="w-5 h-5 text-emerald-400" />
+            )}
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -708,14 +728,18 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
                   {nextBestHabit.priority} Priority
                 </span>
                 {nextBestHabit.startTime && (
-                  <span className="text-[10px] font-mono text-muted-foreground">
-                    ⏰ {nextBestHabit.startTime}
-                    {nextBestHabit.endTime ? ` - ${nextBestHabit.endTime}` : ""}
+                  <span className="text-[10px] font-mono text-muted-foreground inline-flex items-center gap-1">
+                    <Clock className="w-3 h-3 text-muted-foreground" />
+                    <span>
+                      {nextBestHabit.startTime}
+                      {nextBestHabit.endTime ? ` - ${nextBestHabit.endTime}` : ""}
+                    </span>
                   </span>
                 )}
                 {(nextBestHabit.streak || 0) > 0 && (
-                  <span className="text-[10px] font-mono text-pps-orange font-bold">
-                    🔥 {nextBestHabit.streak}d streak
+                  <span className="text-[10px] font-mono text-pps-orange font-bold inline-flex items-center gap-1">
+                    <Flame className="w-3 h-3 fill-current" />
+                    <span>{nextBestHabit.streak}d streak</span>
                   </span>
                 )}
               </div>
@@ -741,7 +765,7 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
               onClick={onInstallStarterStack}
               className="px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-accent hover:opacity-95 text-primary-foreground text-xs font-black transition-all hover:scale-[1.02] shadow-md shadow-primary/20 cursor-pointer flex items-center gap-1.5"
             >
-              <span>⚡</span>
+              <Zap className="w-3.5 h-3.5 fill-current" />
               <span>Install Starter Stack (3 Habits)</span>
             </button>
           ) : nextBestHabit ? (
@@ -763,7 +787,8 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
                 className="px-3 py-2 rounded-xl bg-surface hover:bg-muted border border-border/80 text-foreground text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center gap-1"
                 title="Scale to 2m micro habit. Max 3 times per week to protect streak without burnout."
               >
-                <span>🪜 2m Micro</span>
+                <Layers className="w-3.5 h-3.5 text-primary" />
+                <span>2m Micro</span>
               </button>
 
               <button
@@ -781,7 +806,7 @@ export const MomentumCommandDeck: React.FC<MomentumCommandDeckProps> = ({
                 onClick={() => {
                   feedbackSounds.playClick();
                   startHabitFocus({ id: "open_flow", name: "Deep Flow Sprint" }, 25);
-                  toast.success("🌊 Launched 25m Open Flow Sprint!");
+                  toast.success("Launched 25m Open Flow Sprint!");
                 }}
                 className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs font-bold hover:opacity-90 transition-all cursor-pointer flex items-center gap-1.5 shadow-xs"
               >

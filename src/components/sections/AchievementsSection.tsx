@@ -1,5 +1,5 @@
 /*
-  🏆 Masterwork Achievements & Trophy Room
+  Masterwork Achievements & Trophy Room
   
   Features:
   - Hero Trophy Room Stats & Progress Bar
@@ -17,7 +17,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useAchievements } from "@/hooks/use-achievements";
 import { useSubscription } from "@/hooks/use-subscription";
 import { CORE_BADGE_IDS } from "@/lib/plans";
-import { Award, Trophy, Star, Flame, Check, Lock, Sparkles, Zap, Shield } from "lucide-react";
+import { Award, Trophy, Star, Flame, Check, Lock, Sparkles, Zap, Shield, Sprout, Medal, Sword, CheckCircle2, Target, Crown, ClipboardList, Cpu, Gem } from "lucide-react";
 import { toast } from "sonner";
 import { getRecoveryXPClaimedDates, getMicroCompletionsMap } from "@/lib/dashboard/microHabits";
 import { Button } from "@/components/ui/button";
@@ -46,13 +46,32 @@ interface Stats {
   focusSprintCount: number;
 }
 
+const BADGE_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  first_step: Sprout,
+  streak_3: Medal,
+  streak_7: Sword,
+  streak_30: Trophy,
+  completions_10: CheckCircle2,
+  completions_50: Target,
+  completions_100: Award,
+  completions_500: Crown,
+  perfect_day: Star,
+  habits_5: ClipboardList,
+  habits_10: Cpu,
+  level_5: Sparkles,
+  level_10: Gem,
+  burnout_shield: Shield,
+  curfew_master: Flame,
+  deep_focus_sprint: Zap,
+};
+
 const BADGES: Badge[] = [
   {
     id: "first_step",
     name: "First Step",
     category: "completion",
     description: "Complete your very first habit",
-    icon: "🌱",
+    icon: "first_step",
     xpReward: 20,
     requirementText: "1 Completion",
     getProgress: (s) => ({ current: Math.min(s.totalCompletions, 1), total: 1, pct: Math.min(100, (s.totalCompletions / 1) * 100) }),
@@ -62,7 +81,7 @@ const BADGES: Badge[] = [
     name: "Spark Momentum",
     category: "streak",
     description: "Achieve a 3-day unbroken streak",
-    icon: "🥉",
+    icon: "streak_3",
     xpReward: 30,
     requirementText: "3-Day Streak",
     getProgress: (s) => ({ current: Math.min(s.maxStreak, 3), total: 3, pct: Math.min(100, (s.maxStreak / 3) * 100) }),
@@ -72,7 +91,7 @@ const BADGES: Badge[] = [
     name: "Week Warrior",
     category: "streak",
     description: "Achieve a 7-day unbroken streak",
-    icon: "⚔️",
+    icon: "streak_7",
     xpReward: 50,
     requirementText: "7-Day Streak",
     getProgress: (s) => ({ current: Math.min(s.maxStreak, 7), total: 7, pct: Math.min(100, (s.maxStreak / 7) * 100) }),
@@ -82,7 +101,7 @@ const BADGES: Badge[] = [
     name: "Monthly Master",
     category: "streak",
     description: "Achieve a 30-day unbroken streak",
-    icon: "🏆",
+    icon: "streak_30",
     xpReward: 250,
     requirementText: "30-Day Streak",
     getProgress: (s) => ({ current: Math.min(s.maxStreak, 30), total: 30, pct: Math.min(100, (s.maxStreak / 30) * 100) }),
@@ -92,7 +111,7 @@ const BADGES: Badge[] = [
     name: "Getting Started",
     category: "completion",
     description: "Reach 10 total completions",
-    icon: "✅",
+    icon: "completions_10",
     xpReward: 30,
     requirementText: "10 Completions",
     getProgress: (s) => ({ current: Math.min(s.totalCompletions, 10), total: 10, pct: Math.min(100, (s.totalCompletions / 10) * 100) }),
@@ -102,7 +121,7 @@ const BADGES: Badge[] = [
     name: "Half Century",
     category: "completion",
     description: "Reach 50 total completions",
-    icon: "🎯",
+    icon: "completions_50",
     xpReward: 100,
     requirementText: "50 Completions",
     getProgress: (s) => ({ current: Math.min(s.totalCompletions, 50), total: 50, pct: Math.min(100, (s.totalCompletions / 50) * 100) }),
@@ -112,7 +131,7 @@ const BADGES: Badge[] = [
     name: "Centurion",
     category: "completion",
     description: "Reach 100 total completions",
-    icon: "💯",
+    icon: "completions_100",
     xpReward: 250,
     requirementText: "100 Completions",
     getProgress: (s) => ({ current: Math.min(s.totalCompletions, 100), total: 100, pct: Math.min(100, (s.totalCompletions / 100) * 100) }),
@@ -122,7 +141,7 @@ const BADGES: Badge[] = [
     name: "Legendary Mastery",
     category: "completion",
     description: "Reach 500 total completions",
-    icon: "👑",
+    icon: "completions_500",
     xpReward: 1000,
     requirementText: "500 Completions",
     getProgress: (s) => ({ current: Math.min(s.totalCompletions, 500), total: 500, pct: Math.min(100, (s.totalCompletions / 500) * 100) }),
@@ -132,7 +151,7 @@ const BADGES: Badge[] = [
     name: "Perfect Day",
     category: "perfect",
     description: "Complete 100% of due habits in a single day",
-    icon: "⭐",
+    icon: "perfect_day",
     xpReward: 50,
     requirementText: "100% Daily Completion",
     getProgress: (s) => ({ current: s.dueToday > 0 && s.doneToday === s.dueToday ? 1 : 0, total: 1, pct: s.dueToday > 0 && s.doneToday === s.dueToday ? 100 : 0 }),
@@ -142,7 +161,7 @@ const BADGES: Badge[] = [
     name: "Multi-Tasker",
     category: "habit",
     description: "Track 5 or more active habits",
-    icon: "📋",
+    icon: "habits_5",
     xpReward: 40,
     requirementText: "5 Habits Tracked",
     getProgress: (s) => ({ current: Math.min(s.totalHabits, 5), total: 5, pct: Math.min(100, (s.totalHabits / 5) * 100) }),
@@ -152,7 +171,7 @@ const BADGES: Badge[] = [
     name: "Habit Machine",
     category: "habit",
     description: "Track 10 or more active habits",
-    icon: "🤖",
+    icon: "habits_10",
     xpReward: 80,
     requirementText: "10 Habits Tracked",
     getProgress: (s) => ({ current: Math.min(s.totalHabits, 10), total: 10, pct: Math.min(100, (s.totalHabits / 10) * 100) }),
@@ -162,7 +181,7 @@ const BADGES: Badge[] = [
     name: "Rising Star",
     category: "level",
     description: "Reach Level 5",
-    icon: "🌟",
+    icon: "level_5",
     xpReward: 100,
     requirementText: "Reach Level 5",
     getProgress: (s) => ({ current: Math.min(s.level, 5), total: 5, pct: Math.min(100, (s.level / 5) * 100) }),
@@ -172,7 +191,7 @@ const BADGES: Badge[] = [
     name: "Elite Legend",
     category: "level",
     description: "Reach Level 10",
-    icon: "💎",
+    icon: "level_10",
     xpReward: 500,
     requirementText: "Reach Level 10",
     getProgress: (s) => ({ current: Math.min(s.level, 10), total: 10, pct: Math.min(100, (s.level / 10) * 100) }),
@@ -182,7 +201,7 @@ const BADGES: Badge[] = [
     name: "Anti-Burnout Shield",
     category: "habit",
     description: "Protect your consistency streak using 2-minute micro habits or rest days",
-    icon: "🛡️",
+    icon: "burnout_shield",
     xpReward: 50,
     requirementText: "1 Micro Action or Rest Day",
     getProgress: (s) => {
@@ -195,7 +214,7 @@ const BADGES: Badge[] = [
     name: "Agni Curfew Guardian",
     category: "perfect",
     description: "Conquer all daily habits and protect sleep hygiene before 10 PM curfew",
-    icon: "🔥",
+    icon: "curfew_master",
     xpReward: 75,
     requirementText: "Pre-Curfew Completion",
     getProgress: (s) => ({
@@ -209,7 +228,7 @@ const BADGES: Badge[] = [
     name: "Proof-of-Focus Sprinter",
     category: "completion",
     description: "Execute verified focus sprints to master difficult anchor habits",
-    icon: "⚡",
+    icon: "deep_focus_sprint",
     xpReward: 80,
     requirementText: "5 Focus Sprints",
     getProgress: (s) => ({
@@ -285,7 +304,8 @@ const AchievementsSection = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground flex items-center gap-2.5">
-            <span>🏆 Trophy Room & Achievements</span>
+            <Trophy className="w-6 h-6 text-pps-yellow shrink-0" />
+            <span>Trophy Room & Achievements</span>
             <span className="text-[11px] font-mono bg-pps-yellow/15 text-pps-yellow border border-pps-yellow/30 px-2.5 py-0.5 rounded-full font-bold uppercase">
               Milestone Rewards
             </span>
@@ -309,8 +329,8 @@ const AchievementsSection = () => {
       >
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-pps-yellow/20 border border-pps-yellow/40 flex items-center justify-center text-3xl flex-shrink-0 animate-pulse">
-              🏆
+            <div className="w-14 h-14 rounded-2xl bg-pps-yellow/20 border border-pps-yellow/40 flex items-center justify-center flex-shrink-0 animate-pulse">
+              <Trophy className="w-7 h-7 text-pps-yellow" />
             </div>
             <div>
               <div className="text-xs font-extrabold uppercase font-mono tracking-wider text-pps-yellow">Trophy Room Mastery</div>
@@ -343,28 +363,32 @@ const AchievementsSection = () => {
       <div className="bg-card border border-border p-4 rounded-3xl shadow-xs space-y-3">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
           {[
-            { key: "all", label: "All Badges 🏆" },
-            { key: "streak", label: "🔥 Streaks" },
-            { key: "completion", label: "✅ Completions" },
-            { key: "habit", label: "📋 Habit Master" },
-            { key: "level", label: "💎 Level Rank" },
-            { key: "perfect", label: "⭐ Perfect Days" },
-          ].map((cat) => (
-            <Button
-              key={cat.key}
-              type="button"
-              onClick={() => setSelectedCatFilter(cat.key)}
-              variant={selectedCatFilter === cat.key ? "default" : "outline"}
-              size="sm"
-              className={`text-[11px] px-3.5 py-1.5 rounded-xl border font-extrabold transition-all cursor-pointer whitespace-nowrap ${
-                selectedCatFilter === cat.key
-                  ? "shadow-xs"
-                  : "bg-surface border-border/80 text-muted-foreground hover:text-foreground hover:border-primary"
-              }`}
-            >
-              {cat.label}
-            </Button>
-          ))}
+            { key: "all", label: "All Badges", icon: Trophy },
+            { key: "streak", label: "Streaks", icon: Flame },
+            { key: "completion", label: "Completions", icon: CheckCircle2 },
+            { key: "habit", label: "Habit Master", icon: ClipboardList },
+            { key: "level", label: "Level Rank", icon: Gem },
+            { key: "perfect", label: "Perfect Days", icon: Star },
+          ].map((cat) => {
+            const CatIcon = cat.icon;
+            return (
+              <Button
+                key={cat.key}
+                type="button"
+                onClick={() => setSelectedCatFilter(cat.key)}
+                variant={selectedCatFilter === cat.key ? "default" : "outline"}
+                size="sm"
+                className={`text-[11px] px-3.5 py-1.5 rounded-xl border font-extrabold transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
+                  selectedCatFilter === cat.key
+                    ? "shadow-xs"
+                    : "bg-surface border-border/80 text-muted-foreground hover:text-foreground hover:border-primary"
+                }`}
+              >
+                <CatIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>{cat.label}</span>
+              </Button>
+            );
+          })}
         </div>
       </div>
 
@@ -382,7 +406,7 @@ const AchievementsSection = () => {
               whileHover={{ y: -3 }}
               onClick={() => {
                 if (isLockedProTease) {
-                  toast.info(`🔒 Pro Exclusive Badge: "${badge.name}"`, {
+                  toast.info(`Pro Exclusive Badge: "${badge.name}"`, {
                     description: "Upgrade to Pro on the Pricing page to unlock seasonal achievements & rewards!",
                   });
                 }
@@ -398,10 +422,13 @@ const AchievementsSection = () => {
               {/* Badge Top Header */}
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl flex-shrink-0 border ${
-                    isUnlocked ? "bg-pps-yellow/20 border-pps-yellow/40 shadow-xs" : "bg-surface border-border/60 grayscale"
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 border ${
+                    isUnlocked ? "bg-pps-yellow/20 border-pps-yellow/40 text-pps-yellow shadow-xs" : "bg-surface border-border/60 text-muted-foreground"
                   }`}>
-                    {badge.icon}
+                    {(() => {
+                      const BadgeIcon = BADGE_ICON_MAP[badge.id] || Award;
+                      return <BadgeIcon className="w-6 h-6" />;
+                    })()}
                   </div>
                   <div>
                     <h3 className="text-sm font-extrabold text-foreground flex items-center gap-1.5">
@@ -427,7 +454,7 @@ const AchievementsSection = () => {
                   </span>
                   {isLockedProTease && (
                     <span className="text-[9.5px] font-mono font-bold text-pps-orange bg-pps-orange/10 border border-pps-orange/30 px-1.5 py-0.5 rounded-md flex items-center gap-1">
-                      🔒 PRO
+                      <Lock className="w-2.5 h-2.5" /> PRO
                     </span>
                   )}
                 </div>
@@ -440,7 +467,7 @@ const AchievementsSection = () => {
               <div className="pt-2 border-t border-border/40">
                 {isUnlocked ? (
                   <div className="flex items-center justify-between text-xs font-mono font-extrabold text-pps-green">
-                    <span>Unlocked & Claimed ✓</span>
+                    <span className="inline-flex items-center gap-1"><Check className="w-3.5 h-3.5" /> Unlocked & Claimed</span>
                     <span>+{badge.xpReward} XP</span>
                   </div>
                 ) : (

@@ -18,6 +18,8 @@ import {
   Headphones,
   Hourglass,
   Layers,
+  LayoutGrid,
+  List,
   Moon,
   Music,
   MoreHorizontal,
@@ -41,6 +43,8 @@ import { useProfile } from "@/hooks/use-profile";
 import { useReminders } from "@/hooks/use-reminders";
 import { useLifecycleNudges } from "@/hooks/use-lifecycle-nudges";
 import { useAuth } from "@/hooks/use-auth";
+import { useSubscription } from "@/hooks/use-subscription";
+import { ContextualUpgradeModal } from "@/components/pricing/ContextualUpgradeModal";
 import { useFocusTimer } from "@/hooks/use-focus-timer";
 import { useVayu } from "@/hooks/use-vayu";
 import CelebrationOverlay from "@/components/CelebrationOverlay";
@@ -50,13 +54,14 @@ import { LiveCountdown } from "@/components/dashboard/LiveCountdown";
 import { VayuFlowStudioModal } from "@/components/vayu/VayuFlowStudioModal";
 import { MiniPomodoroCard } from "@/components/dashboard/MiniPomodoroCard";
 import { MomentumCommandDeck } from "@/components/dashboard/v2/MomentumCommandDeck";
+import { MomentumRings } from "@/components/dashboard/v2/MomentumRings";
 import { ImmediateRemindersStrip } from "@/components/dashboard/v2/ImmediateRemindersStrip";
 import { QuickAddHabitCard } from "@/components/dashboard/v2/QuickAddHabitCard";
 import { DashboardCommandHub } from "@/components/dashboard/v2/DashboardCommandHub";
 import { InteractiveQuickDock } from "@/components/dashboard/v2/InteractiveQuickDock";
 import { ProAiPerformanceAgentBox } from "@/components/dashboard/v2/ProAiPerformanceAgentBox";
-import { InteractiveDemoExperienceBanner } from "@/components/dashboard/v2/InteractiveDemoExperienceBanner";
 import { EmergencyTriageModal } from "@/components/dashboard/EmergencyTriageModal";
+import { HabitsSkeletonGrid, HabitsErrorRetryCard } from "@/components/dashboard/HabitsLoadingErrorState";
 import { TriageActiveBanner } from "@/components/dashboard/TriageActiveBanner";
 import { ParkinsonsLawInverterModal } from "@/components/habits/ParkinsonsLawInverterModal";
 import { SyllabusDecomposerModal } from "@/components/syllabus/SyllabusDecomposerModal";
@@ -74,10 +79,10 @@ import { calculateVitalityScore, calculateRolling7DayConsistency } from "@/lib/d
 import { toast } from "sonner";
 import { canFireGlobalShortcut } from "@/lib/utils/keyboard";
 import { canClaimRecoveryXP, claimRecoveryXP } from "@/lib/dashboard/microHabits";
-import { getNextBestAction, getCurrentTimeHHMM, STARTER_HABIT_STACK } from "@/lib/dashboard/recommendations";
+import { getNextBestAction, getCurrentTimeHHMM, STARTER_HABIT_STACK, formatLocalDate, getTodayStr as getLocalTodayStr } from "@/lib/dashboard/recommendations";
 
 function getUrgencyLevel(habit: any): "normal" | "urgent" | "overdue" {
-  if (!habit.endTime || (habit.completedDates || []).includes(new Date().toISOString().split("T")[0])) {
+  if (!habit.endTime || (habit.completedDates || []).includes(getLocalTodayStr())) {
     return "normal";
   }
   const [endH, endM] = habit.endTime.split(":").map(Number);
@@ -138,6 +143,7 @@ function formatTime12(t: string): string {
 interface DashboardSectionProps {
   onNavigate?: (section: string) => void;
   userEmail?: string | null;
+  suppressNudge?: boolean;
 }
 
 const MOOD_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -148,16 +154,19 @@ const MOOD_ICONS: Record<string, React.ComponentType<{ className?: string }>> = 
 };
 
 const AMBIENCE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  "volume-x": VolumeX,
   "cloud-rain": CloudRain,
   music: Music,
   coffee: Coffee,
   "book-open": BookOpen,
 };
 
-export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProps) => {
+export const DashboardSection = ({ onNavigate, userEmail, suppressNudge }: DashboardSectionProps) => {
   const {
     habits,
     loading: habitsLoading,
+    error: habitsError,
+    retryFetchHabits,
     addHabit,
     toggleCompletion,
     completeHabit,
@@ -175,6 +184,24 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
 
   const { profile } = useProfile();
   const { user, guestDaysRemaining } = useAuth();
+  const { isPro, refresh: refreshSub } = useSubscription();
+  const [quickFirstHabitName, setQuickFirstHabitName] = useState("");
+  const [showMoreStats, setShowMoreStats] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("pps_show_more_stats") === "true";
+    } catch {
+      return false;
+    }
+  });
+  const toggleShowMoreStats = () => {
+    const next = !showMoreStats;
+    setShowMoreStats(next);
+    try {
+      localStorage.setItem("pps_show_more_stats", String(next));
+    } catch {}
+  };
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+  const [upgradeReason, setUpgradeReason] = useState<"ai_tap" | "milestone">("milestone");
   const focusTimer = useFocusTimer();
   const { todayFocusMinutes } = focusTimer;
   const { reminders: allReminders } = useReminders();
@@ -184,6 +211,24 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
   const todayStr = getTodayStr();
   const today = new Date();
   today.setHours(0, 0, 0, 0);
+
+  // Contextual Soft Upgrade Modal trigger: only AFTER >=1 completion AND (3+ habits OR day 3+)
+  useEffect(() => {
+    if (isPro || user?.isGuest) return;
+    const hasCompletedFirst = habits.some((h) => h.completedDates.length > 0);
+    if (!hasCompletedFirst) return;
+    try {
+      if (localStorage.getItem("pps_upgrade_modal_dismissed") === "true") return;
+      if (sessionStorage.getItem("pps_upgrade_modal_shown_session") === "true") return;
+      const createdAt = localStorage.getItem("pps_account_created_at");
+      const ageDays = createdAt ? (Date.now() - new Date(createdAt).getTime()) / 86400000 : 0;
+      if (habits.length >= 3 || ageDays >= 3) {
+        sessionStorage.setItem("pps_upgrade_modal_shown_session", "true");
+        setUpgradeReason("milestone");
+        setUpgradeModalOpen(true);
+      }
+    } catch {}
+  }, [isPro, user?.isGuest, habits]);
 
   // View mode switcher: Priority vs Time-block vs Zen Focus Mode
   const [viewMode, setViewMode] = useState<"priority" | "timeblock" | "zen">(() => {
@@ -221,9 +266,10 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
     if (typeof window === "undefined") return;
     const handleStartTimer = (e: Event) => {
       const detail = (e as CustomEvent).detail || {};
-      const duration = detail.durationMins || 45;
+      const duration = detail.durationMins || detail.durationMinutes || 45;
       focusTimer.changeTimerMode("custom", duration);
-      if (detail.taskName) focusTimer.setActiveTaskName(detail.taskName);
+      const activeName = detail.taskName || detail.habitName;
+      if (activeName) focusTimer.setActiveTaskName(activeName);
       if (detail.linkedHabitId) focusTimer.setLinkedHabitId(detail.linkedHabitId);
       focusTimer.startTimer();
       toast.success(`Focus Sprint Launched (${duration}m)`);
@@ -273,6 +319,26 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
     } catch { }
   };
 
+  const [plannerFilter, setPlannerFilter] = useState<"all" | "critical" | "high" | "medium" | "upcoming">("all");
+  const [priorityShowAll, setPriorityShowAll] = useState(false);
+
+  // Command Hub & Ecosystem collapsible state (collapsed by default; open on demand)
+  const [commandHubOpen, setCommandHubOpen] = useState(() => {
+    try {
+      return localStorage.getItem("pps_command_hub_open") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleCommandHub = () => {
+    const next = !commandHubOpen;
+    setCommandHubOpen(next);
+    try {
+      localStorage.setItem("pps_command_hub_open", String(next));
+    } catch { }
+  };
+
   // Pro AI Performance Agent Box state
   const [showAiAgentBox, setShowAiAgentBox] = useState(() => {
     try {
@@ -288,6 +354,17 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
     try {
       localStorage.setItem("pps_show_ai_agent_box", String(next));
     } catch { }
+  };
+
+  const openAiAgentBox = () => {
+    setShowAiAgentBox(true);
+    try {
+      localStorage.setItem("pps_show_ai_agent_box", "true");
+    } catch { }
+    setTimeout(() => {
+      const el = document.getElementById("pro-ai-copilot-box");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 100);
   };
 
   // 🤖 Proactive AI Copilot Event Listener & Auto-Scroll
@@ -372,7 +449,7 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
       localStorage.setItem(`pps_skipped_${todayStr}`, JSON.stringify(next));
     } catch { }
 
-    if (reason === "Rest 💤" || reason === "Sick 🤒") {
+    if (reason === "Rest" || reason === "Sick") {
       const check = canClaimRecoveryXP(todayStr);
       if (check.allowed) {
         claimRecoveryXP(todayStr);
@@ -519,7 +596,7 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
-      const ds = d.toISOString().split("T")[0];
+      const ds = formatLocalDate(d);
       const completedCount = habits.filter((h) => (h.completedDates || []).includes(ds)).length;
       days.push({
         dateStr: ds,
@@ -1347,14 +1424,22 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
       <TriageActiveBanner onOpenModal={() => setTriageModalOpen(true)} />
 
       {/* ── ZONE 1: Context & Nudges ── */}
-      {!user?.isGuest && nudge && dismissedNudgeId !== nudge.id ? (
+      {!suppressNudge && !user?.isGuest && nudge && dismissedNudgeId !== nudge.id && habits.some((h) => h.completedDates.length > 0) ? (
         <motion.div
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
           className="bg-gradient-to-r from-primary/10 via-card to-accent/5 border border-primary/25 rounded-xl px-3.5 py-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shadow-xs mb-3"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="text-lg p-1.5 bg-primary/10 rounded-lg flex-shrink-0">{nudge.icon}</span>
+            <span className="p-1.5 bg-primary/10 text-primary rounded-lg flex-shrink-0 flex items-center justify-center">
+              {nudge.type === "trial_ending" ? (
+                <Clock className="w-4 h-4" />
+              ) : nudge.type === "milestone" ? (
+                <Flame className="w-4 h-4 text-pps-orange" />
+              ) : (
+                <Sparkles className="w-4 h-4" />
+              )}
+            </span>
             <div className="min-w-0">
               <span className="text-xs font-bold text-foreground mr-1.5">{nudge.title}</span>
               <span className="text-[11px] text-muted-foreground hidden md:inline truncate">{nudge.message}</span>
@@ -1368,9 +1453,11 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
               {nudge.ctaText}
             </Link>
             <button
+              type="button"
               onClick={() => handleDismissNudge(nudge.id)}
               className="text-muted-foreground hover:text-foreground p-1 rounded-md hover:bg-surface/50 transition-colors cursor-pointer"
               title="Dismiss"
+              aria-label="Dismiss nudge"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1395,17 +1482,17 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
               <span>{getGreeting()}, {profile?.displayName?.split(" ")[0] || "Champion"}</span>
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-sm shadow-emerald-400/50" title="System Live" />
             </div>
-            <div className="text-[11px] text-muted-foreground font-mono">
+            <div className="text-[11px] text-muted-foreground font-mono truncate max-w-[260px] lg:max-w-[340px]">
               {new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}
               {vayuCurrentBlock?.title ? ` · Focus: ${vayuCurrentBlock.title}` : " · Daily Flow"}
             </div>
           </div>
         </div>
 
-        {/* Right: 1-Tap Energy State & Procedural Soundscape */}
-        <div className="flex items-center gap-2 flex-wrap w-full md:w-auto justify-between md:justify-end">
+        {/* Right: 1-Tap Energy State & Procedural Soundscape (Unified Horizontal Strip) */}
+        <div className="flex items-center gap-2 flex-nowrap md:flex-wrap overflow-x-auto md:overflow-visible scrollbar-none max-w-full w-full md:w-auto justify-start md:justify-end">
           {/* Energy State Quick Toggles */}
-          <div className="flex items-center gap-1 bg-surface/90 border border-border/80 p-0.5 rounded-xl">
+          <div className="flex items-center gap-1 bg-surface/90 border border-border/80 p-0.5 rounded-xl shrink-0">
             <span className="text-[10px] font-mono text-muted-foreground px-2 uppercase font-bold flex items-center gap-1">
               <Activity className="w-3 h-3 text-primary" /> State:
             </span>
@@ -1434,14 +1521,14 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
           </div>
 
           {/* Procedural Ambient Soundscape */}
-          <div className="flex items-center gap-1 bg-surface/90 border border-border/80 p-0.5 rounded-xl">
+          <div className="flex items-center gap-1 bg-surface/90 border border-border/80 p-0.5 rounded-xl shrink-0">
             <span className="text-[10px] font-mono text-muted-foreground px-2 flex items-center gap-1 font-bold">
               <Headphones className="w-3 h-3 text-primary" /> Audio:
             </span>
             {(["none", "rain", "lofi", "coffee", "library"] as AmbienceType[]).map((type) => {
               const isPlaying = soundscape === type;
               const labels: Record<AmbienceType, { icon: string; label: string }> = {
-                none: { icon: "Off", label: "Off" },
+                none: { icon: "volume-x", label: "Off" },
                 rain: { icon: "cloud-rain", label: "Rain" },
                 lofi: { icon: "music", label: "Lo-Fi" },
                 coffee: { icon: "coffee", label: "Cafe" },
@@ -1467,7 +1554,7 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
           {/* Sound FX Toggle */}
           <button
             onClick={toggleAudioMute}
-            className={`p-1.5 rounded-xl border transition-all cursor-pointer flex items-center justify-center ${isAudioMuted
+            className={`p-1.5 rounded-xl border transition-all cursor-pointer flex items-center justify-center shrink-0 ${isAudioMuted
                 ? "bg-surface border-border/80 text-muted-foreground hover:text-foreground"
                 : "bg-primary/15 border-primary/30 text-primary hover:bg-primary/25"
               }`}
@@ -1478,6 +1565,23 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
         </div>
       </motion.div>
 
+      {/* ── TODAY STACK: Momentum Rings (Apple Fitness-style) ── */}
+      <motion.div
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25 }}
+        className="w-full px-1"
+      >
+        <MomentumRings
+          todayFocusMinutes={todayFocusMinutes}
+          focusTargetMinutes={profile?.daily_focus_target_minutes || 60}
+          completedHabits={doneToday.length}
+          totalHabits={dueToday.length}
+          focusSessions={focusTimer.completedSessions || 0}
+          focusTargetSessions={3}
+        />
+      </motion.div>
+
       {/* ── SPEED-DIAL QUICK COMMAND DOCK ── */}
       <InteractiveQuickDock
         onAddHabitClick={() => {
@@ -1485,7 +1589,7 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
           if (el) el.scrollIntoView({ behavior: "smooth" });
           else if (onNavigate) onNavigate("habits");
         }}
-        onOpenAiAgent={() => toggleAiAgentBox()}
+        onOpenAiAgent={openAiAgentBox}
         onToggleZenMode={() => setViewMode((prev) => (prev === "zen" ? "priority" : "zen"))}
         isZenMode={viewMode === "zen"}
         onNavigate={onNavigate}
@@ -1555,7 +1659,7 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
                   }`}
                 title={`${d.dateStr}: ${d.count} completed`}
               >
-                {d.isCompleted ? "✓" : d.label.slice(0, 1)}
+                {d.isCompleted ? <CheckCircle2 className="w-3 h-3" /> : d.label.slice(0, 1)}
               </div>
             ))}
           </div>
@@ -1583,8 +1687,15 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
               <div className="text-base font-black text-foreground leading-tight">
                 {maxStreak}<span className="text-xs text-muted-foreground font-normal ml-0.5">d streak</span>
               </div>
-              <div className="text-[11px] text-muted-foreground font-mono truncate mt-0.5">
-                {freezeCredits > 0 ? `${freezeCredits} 🛡️ shields` : "Streak Active"}
+              <div className="text-[11px] text-muted-foreground font-mono truncate mt-0.5 flex items-center gap-1">
+                {freezeCredits > 0 ? (
+                  <>
+                    <Shield className="w-3 h-3 text-emerald-400 shrink-0" />
+                    <span>{freezeCredits} shields</span>
+                  </>
+                ) : (
+                  <span>Streak Active</span>
+                )}
               </div>
             </div>
           </div>
@@ -1667,7 +1778,7 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
               </div>
               <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-border/60 text-[10px] text-muted-foreground font-mono">
                 <span className="text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                  <span>⏱️</span>
+                  <Clock className="w-3 h-3 shrink-0" />
                   <span>In Progress</span>
                 </span>
                 <span className="capitalize">{focusTimer.timerMode}</span>
@@ -1698,40 +1809,12 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
             </>
           ) : (
             <div className="text-center py-2 my-auto">
-              <div className="text-xs font-black text-primary font-mono">✓ All Caught Up!</div>
+              <div className="text-xs font-black text-primary font-mono inline-flex items-center justify-center gap-1"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> All Caught Up!</div>
               <div className="text-[10px] text-muted-foreground font-mono mt-0.5">No pending tasks for today</div>
             </div>
           )}
         </div>
       </motion.div>
-
-      {/* ── 👑 PRO-EXCLUSIVE COGNITIVE AI PERFORMANCE AGENT BOX ── */}
-      <AnimatePresence>
-        {showAiAgentBox && (
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.2 }}
-          >
-            <ProAiPerformanceAgentBox
-              habits={habits}
-              todayFocusMinutes={todayFocusMinutes}
-              targetFocusMinutes={profile?.daily_focus_target_minutes || 60}
-              completionRate={completionRate}
-              maxStreak={maxStreak}
-              primaryTrack={profile?.primary_track || "placements"}
-              onStartSprint={(taskName, duration) => {
-                focusTimer.changeTimerMode("pomodoro", duration);
-                focusTimer.setActiveTaskName(taskName);
-                focusTimer.startTimer();
-                toast.success(`Sprint launched for "${taskName}"!`);
-              }}
-              onNavigate={onNavigate}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* ── LAYER 3: FOCUS POWER TOOLS (Collapsible Quick Action Drawer) ── */}
       <div className="space-y-2">
@@ -1844,7 +1927,11 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
       </div>
 
       {/* ── LAYER 4: DAILY HABITS CORE & COMPANION RAIL (8:4 Responsive Grid) ── */}
-      {habits.length === 0 ? (
+      {habitsLoading && habits.length === 0 ? (
+        <HabitsSkeletonGrid count={3} />
+      ) : habitsError && habits.length === 0 ? (
+        <HabitsErrorRetryCard error={habitsError} onRetry={retryFetchHabits} />
+      ) : habits.length === 0 ? (
         <div className="p-8 sm:p-12 rounded-3xl border-2 border-dashed border-primary/30 bg-gradient-to-br from-card via-surface/60 to-primary/10 shadow-xl space-y-8 text-center">
           <div className="flex flex-col items-center gap-4">
             <div className="w-20 h-20 rounded-2xl bg-primary/20 border border-primary/40 flex items-center justify-center text-primary shadow-sm shadow-primary/20 flex-shrink-0">
@@ -1922,19 +2009,21 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
                 <div className="flex items-center gap-1 bg-surface border border-border/80 p-0.5 rounded-xl text-xs font-semibold">
                   <button
                     onClick={() => handleDensityModeChange("comfortable")}
-                    className={`px-2 py-1 rounded-lg transition-all cursor-pointer ${densityMode === "comfortable" ? "bg-primary/20 text-primary font-bold" : "text-muted-foreground hover:text-foreground"
+                    className={`px-2 py-1 rounded-lg transition-all cursor-pointer inline-flex items-center gap-1 ${densityMode === "comfortable" ? "bg-primary/20 text-primary font-bold" : "text-muted-foreground hover:text-foreground"
                       }`}
                     title="Card view"
                   >
-                    ⠿ Cards
+                    <LayoutGrid className="w-3 h-3" />
+                    <span>Cards</span>
                   </button>
                   <button
                     onClick={() => handleDensityModeChange("compact")}
-                    className={`px-2 py-1 rounded-lg transition-all cursor-pointer ${densityMode === "compact" ? "bg-primary/20 text-primary font-bold" : "text-muted-foreground hover:text-foreground"
+                    className={`px-2 py-1 rounded-lg transition-all cursor-pointer inline-flex items-center gap-1 ${densityMode === "compact" ? "bg-primary/20 text-primary font-bold" : "text-muted-foreground hover:text-foreground"
                       }`}
                     title="Compact view"
                   >
-                    ☰ Compact
+                    <List className="w-3 h-3" />
+                    <span>Compact</span>
                   </button>
                 </div>
 
@@ -2034,18 +2123,99 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 10 }}
                   transition={{ duration: 0.2 }}
-                  className="flex flex-col gap-3.5"
+                  className="bg-card/90 border border-border/80 rounded-2xl p-4 shadow-sm space-y-3"
                 >
-                  {[
-                    { id: "critical", title: (<><Circle className="w-3 h-3 inline text-destructive" /> Critical Tasks</>), borderColor: "border-l-destructive", tasks: sortedCritical, emptyText: "No critical tasks" },
-                    { id: "high", title: (<><Circle className="w-3 h-3 inline text-pps-orange" /> High Priority</>), borderColor: "border-l-pps-orange", tasks: sortedHigh, emptyText: "No high priority tasks" },
-                    { id: "medium", title: (<><Circle className="w-3 h-3 inline text-pps-yellow" /> Medium Focus</>), borderColor: "border-l-pps-yellow", tasks: sortedMedium, emptyText: "No medium tasks" },
-                    { id: "upcoming", title: (<><Circle className="w-3 h-3 inline text-pps-green" /> Upcoming</>), borderColor: "border-l-pps-green", tasks: sortedUpcoming, emptyText: "No upcoming tasks" },
-                  ].map((section, i) => (
-                    <motion.div key={section.id} variants={fadeUp} custom={i} initial="hidden" animate="visible">
-                      <TaskSection {...section} renderTask={renderTask} renderEmptyList={renderEmptyList} />
-                    </motion.div>
-                  ))}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-border/60">
+                    <div className="flex items-center gap-2">
+                      <div className="w-7 h-7 rounded-lg bg-primary/15 border border-primary/25 flex items-center justify-center text-primary">
+                        <Target className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-black uppercase font-mono tracking-wider text-foreground">
+                          Focus Planner
+                        </h3>
+                        <p className="text-[11px] text-muted-foreground">
+                          Prioritized daily execution queue
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1 bg-surface border border-border/80 p-1 rounded-xl overflow-x-auto scrollbar-none">
+                      {[
+                        { id: "all" as const, label: "All", count: sortedCritical.length + sortedHigh.length + sortedMedium.length + sortedUpcoming.length, dot: "" },
+                        { id: "critical" as const, label: "Critical", count: sortedCritical.length, dot: "bg-destructive" },
+                        { id: "high" as const, label: "High", count: sortedHigh.length, dot: "bg-pps-orange" },
+                        { id: "medium" as const, label: "Medium", count: sortedMedium.length, dot: "bg-pps-yellow" },
+                        { id: "upcoming" as const, label: "Upcoming", count: sortedUpcoming.length, dot: "bg-pps-green" },
+                      ].map((tab) => {
+                        const isActive = plannerFilter === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => {
+                              setPlannerFilter(tab.id);
+                              setPriorityShowAll(false);
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                              isActive
+                                ? "bg-primary text-primary-foreground shadow-xs font-bold"
+                                : "text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            {tab.dot && <span className={`w-1.5 h-1.5 rounded-full ${tab.dot}`} />}
+                            <span>{tab.label}</span>
+                            <span className={`text-[10px] font-mono px-1 rounded ${isActive ? "bg-white/20 text-white" : "bg-card text-muted-foreground"}`}>
+                              {tab.count}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {(() => {
+                    const INITIAL_PRIORITY_LIMIT = 10;
+                    const queues = {
+                      all: { list: [...sortedCritical, ...sortedHigh, ...sortedMedium, ...sortedUpcoming], empty: "No habits scheduled for today" },
+                      critical: { list: sortedCritical, empty: "No critical tasks" },
+                      high: { list: sortedHigh, empty: "No high priority tasks" },
+                      medium: { list: sortedMedium, empty: "No medium tasks" },
+                      upcoming: { list: sortedUpcoming, empty: "No upcoming tasks" },
+                    };
+                    const activeQueue = queues[plannerFilter];
+                    if (activeQueue.list.length === 0) {
+                      return renderEmptyList(activeQueue.empty);
+                    }
+                    const visibleList =
+                      priorityShowAll || activeQueue.list.length <= INITIAL_PRIORITY_LIMIT
+                        ? activeQueue.list
+                        : activeQueue.list.slice(0, INITIAL_PRIORITY_LIMIT);
+                    const hiddenCount = Math.max(0, activeQueue.list.length - INITIAL_PRIORITY_LIMIT);
+                    return (
+                      <>
+                        <div className={densityMode === "compact" ? "space-y-1.5" : "space-y-2.5"}>
+                          {visibleList.map((h, i) => renderTask(h, i))}
+                        </div>
+                        {activeQueue.list.length > INITIAL_PRIORITY_LIMIT && (
+                          <div className="pt-2 text-center">
+                            <button
+                              type="button"
+                              onClick={() => setPriorityShowAll((prev) => !prev)}
+                              className="text-xs font-mono font-bold text-primary hover:text-primary/90 bg-primary/10 hover:bg-primary/20 border border-primary/25 px-4 py-2 rounded-xl transition-all cursor-pointer shadow-2xs hover:scale-[1.02] inline-flex items-center gap-1.5"
+                            >
+                              <Layers className="w-3.5 h-3.5 text-primary" />
+                              <span>
+                                {priorityShowAll
+                                  ? `▲ Show top ${INITIAL_PRIORITY_LIMIT} only (fold backlog)`
+                                  : `▼ Show ${hiddenCount} more tasks`}
+                              </span>
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
                 </motion.div>
               ) : (
                 <motion.div
@@ -2128,21 +2298,99 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
         </div>
       )}
 
-      {/* ── ZONE 3: SECONDARY COMMAND HUB (Full Ecosystem in Tabs) ── */}
-      <DashboardCommandHub
-        completionRate={completionRate}
-        maxStreak={maxStreak}
-        freezeCredits={freezeCredits}
-        weeklyPoints={weeklyPoints}
-        habits={habits}
-        onNavigate={onNavigate}
-        todayStr={todayStr}
-        addHabit={addHabit}
-        reminders={reminders}
-        suggestions={suggestions}
-        onAcceptSuggestion={handleAcceptSuggestion}
-        onDismissSuggestion={handleDismissSuggestion}
-      />
+      {/* ── ZONE 3: SECONDARY COMMAND HUB (Collapsible Dropdown Drawer) ── */}
+      <div className="pt-1">
+        <button
+          type="button"
+          onClick={toggleCommandHub}
+          aria-expanded={commandHubOpen}
+          className="w-full flex items-center justify-between px-4 py-2.5 rounded-2xl bg-card/70 hover:bg-card border border-border/70 text-xs font-mono font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Layers className="w-3.5 h-3.5 text-primary" />
+            <span>Command Hub & Ecosystem</span>
+          </span>
+          <span className="inline-flex items-center gap-2.5">
+            <span className="hidden sm:inline text-[10px] font-normal text-muted-foreground/80">
+              {commandHubOpen ? "Click to collapse" : `${completionRate}% today • ${maxStreak}d streak • Stats, Heatmap & Notes`}
+            </span>
+            <ChevronDown className={`w-4 h-4 transition-transform ${commandHubOpen ? "rotate-180" : ""}`} />
+          </span>
+        </button>
+        <AnimatePresence initial={false}>
+          {commandHubOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.2 }}
+              className="overflow-hidden mt-2"
+            >
+              <DashboardCommandHub
+                completionRate={completionRate}
+                maxStreak={maxStreak}
+                freezeCredits={freezeCredits}
+                weeklyPoints={weeklyPoints}
+                habits={habits}
+                onNavigate={onNavigate}
+                todayStr={todayStr}
+                addHabit={addHabit}
+                reminders={reminders}
+                suggestions={suggestions}
+                onAcceptSuggestion={handleAcceptSuggestion}
+                onDismissSuggestion={handleDismissSuggestion}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* ── AI PERFORMANCE COACH (Collapsible Footer Drawer) ── */}
+      <div className="pt-1">
+        <button
+          type="button"
+          onClick={toggleAiAgentBox}
+          aria-expanded={showAiAgentBox}
+          className="w-full flex items-center justify-between px-4 py-2.5 rounded-2xl bg-card/70 hover:bg-card border border-border/70 text-xs font-mono font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Sparkles className="w-3.5 h-3.5 text-primary" />
+            <span>AI Performance Coach</span>
+          </span>
+          <ChevronDown className={`w-4 h-4 transition-transform ${showAiAgentBox ? "rotate-180" : ""}`} />
+        </button>
+        <AnimatePresence>
+          {showAiAgentBox && (
+            <motion.div
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 4 }}
+              transition={{ duration: 0.2 }}
+              className="mt-2"
+            >
+              <ProAiPerformanceAgentBox
+                habits={habits}
+                todayFocusMinutes={todayFocusMinutes}
+                targetFocusMinutes={profile?.daily_focus_target_minutes || 60}
+                completionRate={completionRate}
+                maxStreak={maxStreak}
+                primaryTrack={profile?.primary_track || "placements"}
+                onStartSprint={(taskName, duration) => {
+                  focusTimer.changeTimerMode("pomodoro", duration);
+                  focusTimer.setActiveTaskName(taskName);
+                  focusTimer.startTimer();
+                  toast.success(`Sprint launched for "${taskName}"!`);
+                }}
+                onNavigate={onNavigate}
+                onOpenUpgradeModal={(reason) => {
+                  setUpgradeReason(reason);
+                  setUpgradeModalOpen(true);
+                }}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* Global Overlays preserved */}
       <VayuFlowStudioModal
@@ -2188,6 +2436,29 @@ export const DashboardSection = ({ onNavigate, userEmail }: DashboardSectionProp
       <SyllabusDecomposerModal
         isOpen={syllabusModalOpen}
         onClose={() => setSyllabusModalOpen(false)}
+      />
+
+      <ContextualUpgradeModal
+        isOpen={upgradeModalOpen}
+        triggerReason={upgradeReason}
+        onActivateSandbox={() => {
+          const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+          try {
+            localStorage.setItem("pps_pro_sandbox_until", expires);
+            window.dispatchEvent(new Event("pps_plan_change"));
+          } catch {}
+          setUpgradeModalOpen(false);
+          refreshSub();
+          toast.success("7-Day Free Pro Sandbox Activated!", {
+            description: "Pro AI Coach and advanced audits are unlocked for 7 days.",
+          });
+        }}
+        onDismiss={() => {
+          try {
+            localStorage.setItem("pps_upgrade_modal_dismissed", "true");
+          } catch {}
+          setUpgradeModalOpen(false);
+        }}
       />
 
       {/* ── ⚡ Task 1.2: Proof-of-Focus Anti-Cheat Modal ── */}
@@ -2319,7 +2590,8 @@ function ZenFocusSpotlight({
 }) {
   const [index, setIndex] = useState(0);
   const uncompleted = dueHabits.filter((h) => !h.completedDates.includes(todayStr));
-  const current = uncompleted[index % (uncompleted.length || 1)] || dueHabits[0];
+  const safeIndex = uncompleted.length > 0 ? index % uncompleted.length : 0;
+  const current = uncompleted[safeIndex] || dueHabits[0];
 
   if (!current || uncompleted.length === 0) {
     return (
@@ -2356,13 +2628,13 @@ function ZenFocusSpotlight({
     >
       <div className="flex justify-between items-center mb-6">
         <span className="text-[10px] uppercase font-mono tracking-widest bg-primary/10 text-primary border border-primary/20 px-2.5 py-1 rounded-full font-bold">
-          <Target className="w-3 h-3 inline" /> Zen Spotlight ({index + 1} of {uncompleted.length})
+          <Target className="w-3 h-3 inline" /> Zen Spotlight ({safeIndex + 1} of {uncompleted.length})
         </span>
         <button
           onClick={onExit}
           className="text-xs text-muted-foreground hover:text-foreground bg-surface border border-border/60 px-3 py-1 rounded-lg cursor-pointer transition-all"
         >
-          Exit Zen Mode ✕
+          <span className="inline-flex items-center gap-1">Exit Zen Mode <X className="w-3.5 h-3.5" /></span>
         </button>
       </div>
 
